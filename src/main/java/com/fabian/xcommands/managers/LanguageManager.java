@@ -12,8 +12,8 @@ import java.nio.charset.StandardCharsets;
 import java.io.File;
 import java.io.InputStream;
 import java.text.MessageFormat;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Manages language files and message retrieval
@@ -22,7 +22,12 @@ public class LanguageManager {
 
     private final XCommands plugin;
     private FileConfiguration languageConfig;
-    private final Map<String, String> messageCache = new HashMap<>();
+    // C8 fix: messageCache is read and mutated from event-handler threads, async
+    // update-checker tasks, the console thread, and — critically — from Folia
+    // region threads (via ActionManager.executeEntry -> SchedulerUtil.runForPlayer).
+    // HashMap is not thread-safe: concurrent put can corrupt the internal hash
+    // buckets and cause infinite loops or silent data loss. Use ConcurrentHashMap.
+    private final Map<String, String> messageCache = new ConcurrentHashMap<>();
 
     public LanguageManager(XCommands plugin) {
         this.plugin = plugin;
@@ -238,6 +243,21 @@ public class LanguageManager {
         String translatedMessage = ColorUtils.translate(message);
         messageCache.put(key, translatedMessage);
         return translatedMessage;
+    }
+
+    /**
+     * Gets a raw (untranslated) message from the language file.
+     * Returns null if the key is missing.
+     * <p>
+     * Used by the unified UpdateChecker message resolver, which handles color
+     * translation and placeholder substitution itself.
+     * 
+     * @param key The message key
+     * @return The raw message string, or null if missing
+     */
+    public String getRawMessage(String key) {
+        if (key == null || languageConfig == null) return null;
+        return languageConfig.getString(key);
     }
 
     /**

@@ -80,6 +80,22 @@ public class ActionManager {
         registerAction(new SendToAction());
         registerAction(new GiveMoneyAction());
         registerAction(new TakeMoneyAction());
+
+        // C2 fix: The ActionTypeSelectionMenu emits the legacy tags "CLOSE" and
+        // "SENT_TO" (so the existing gui-type-close / gui-type-sent-to language
+        // keys still resolve), while the canonical registry tags are
+        // "CLOSE_INVENTORY" and "SEND_TO". Register aliases so both spellings
+        // resolve to the same action instance and the GUI-built action chains
+        // no longer abort at "Unknown action type".
+        Action closeInventory = actions.get("CLOSE_INVENTORY");
+        if (closeInventory != null) {
+            actions.put("CLOSE", closeInventory);
+        }
+        Action sendTo = actions.get("SEND_TO");
+        if (sendTo != null) {
+            actions.put("SENT_TO", sendTo);
+        }
+
         DebugLogger.debug("Registered " + actions.size() + " action types");
     }
 

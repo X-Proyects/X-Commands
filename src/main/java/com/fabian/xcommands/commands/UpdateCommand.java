@@ -23,7 +23,7 @@ public class UpdateCommand {
 
         UpdateChecker checker = plugin.getUpdateChecker();
         if (checker == null) {
-            checker = new UpdateChecker(plugin, 132155);
+            checker = plugin.createUpdateChecker();
             plugin.setUpdateChecker(checker);
         }
 

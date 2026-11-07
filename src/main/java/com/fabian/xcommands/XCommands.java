@@ -53,6 +53,10 @@ public class XCommands extends JavaPlugin {
     public void onEnable() {
         instance = this;
 
+        // Unified debug system (canonical DebugLogger)
+        DebugLogger.init(this, "X-Commands");
+        DebugLogger.setDebug(getConfig().getBoolean("debug", false));
+
         try {
             // Initialize config managers first
             this.configManager = new ConfigManager(this);
@@ -163,7 +167,7 @@ public class XCommands extends JavaPlugin {
         // Check for updates
         if (configManager.isCheckUpdates()) {
             DebugLogger.debug("Update", "Update checker enabled");
-            updateChecker = new UpdateChecker(this, UPDATE_CHECKER_ID);
+            updateChecker = createUpdateChecker();
         }
 
         // Initialize bStats Metrics
@@ -204,6 +208,39 @@ public class XCommands extends JavaPlugin {
             } catch (Exception e) {
                 logWarning("Could not start bStats Metrics: " + e.getMessage());
             }
+        }
+    }
+
+    /**
+     * Creates an update checker wired to the unified canonical implementation,
+     * resolving localized messages through the LanguageManager.
+     */
+    public UpdateChecker createUpdateChecker() {
+        return new UpdateChecker(this, UPDATE_CHECKER_ID, this::resolveUpdateMessage);
+    }
+
+    /**
+     * Adapter for the canonical UpdateChecker message resolver.
+     * <p>
+     * The LanguageManager stores placeholders in MessageFormat style ({0}/{1}),
+     * while the canonical UpdateChecker substitutes %current%/%latest%/%url% —
+     * so the placeholders are converted here, key by key. The canonical handles
+     * color translation and the English fallback itself.
+     */
+    private String resolveUpdateMessage(String key) {
+        LanguageManager lang = getLanguageManager();
+        if (lang == null) return null;
+        String raw = lang.getRawMessage(key);
+        if (raw == null) return null;
+        switch (key) {
+            case "update-available":
+                // {0} = current version, {1} = latest version
+                return raw.replace("{0}", "%current%").replace("{1}", "%latest%");
+            case "update-download":
+                // {0} = download URL
+                return raw.replace("{0}", "%url%");
+            default:
+                return raw;
         }
     }
 

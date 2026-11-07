@@ -23,6 +23,8 @@ public class ReloadCommand {
             DebugLogger.debug("Reload requested by " + sender.getName());
             // Reload all managers
             plugin.getConfigManager().reload();
+            // Keep the unified DebugLogger in sync with the (possibly changed) config
+            DebugLogger.setDebug(plugin.getConfig().getBoolean("debug", false));
             plugin.getLanguageManager().reload();
             plugin.getConditionManager().reload();
             plugin.getActionManager().reload();

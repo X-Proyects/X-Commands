@@ -34,6 +34,20 @@ public class EconomyUtils {
         }
 
         econ = rsp.getProvider();
+        // C5 fix: RegisteredServiceProvider#getProvider() may return null
+        // (e.g., the service was registered but the provider object could not be
+        // obtained, the implementing plugin is mid-disable, or it is a stub
+        // registration). Calling econ.getName() on a null econ throws NPE, which
+        // propagates out of setupEconomy() and — because XCommands.onEnable
+        // wraps the call in a broad try/catch that disables the plugin — would
+        // brick X-Commands on startup whenever Vault is present but its economy
+        // provider is not fully initialised. Guard econ and return false
+        // gracefully instead.
+        if (econ == null) {
+            plugin.logWarning("Vault was found, but its Economy provider returned null. Economy actions will be disabled.");
+            DebugLogger.debug("Economy setup failed: Vault provider returned null");
+            return false;
+        }
         DebugLogger.debug("Economy provider found: " + econ.getName());
         return isEnabled();
     }

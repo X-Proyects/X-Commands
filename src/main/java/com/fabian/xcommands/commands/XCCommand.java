@@ -1,7 +1,6 @@
 package com.fabian.xcommands.commands;
 
 import com.fabian.xcommands.XCommands;
-import com.fabian.xcommands.managers.ConfigManager;
 import com.fabian.xcommands.managers.LanguageManager;
 import com.fabian.xcommands.utils.DebugLogger;
 
@@ -105,21 +104,22 @@ public class XCCommand implements CommandExecutor, TabCompleter {
             case "debug":
                 if (sender instanceof Player) {
                     Player player = (Player) sender;
-                    ConfigManager configMgr = plugin.getConfigManager();
-                    if (configMgr.debugPlayer != null && configMgr.debugPlayer.equals(player.getUniqueId())) {
-                        configMgr.debugPlayer = null;
+                    if (DebugLogger.getDebugPlayer() != null && DebugLogger.getDebugPlayer().equals(player.getUniqueId())) {
+                        DebugLogger.setDebugPlayer(null);
                         com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(player,
-                                configMgr.getPrefix() + " &7Debug mode: &cdisabled");
+                                plugin.getConfigManager().getPrefix() + " &7Debug mode: &cdisabled");
                     } else {
-                        configMgr.debugPlayer = player.getUniqueId();
+                        DebugLogger.setDebugPlayer(player.getUniqueId());
                         com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(player,
-                                configMgr.getPrefix() + " &7Debug mode: &aenabled &7(messages sent to you)");
+                                plugin.getConfigManager().getPrefix() + " &7Debug mode: &aenabled &7(messages sent to you)");
                     }
                 } else {
                     boolean dbg = plugin.getConfigManager().getConfig().getBoolean("debug", false);
                     plugin.getConfig().set("debug", !dbg);
                     plugin.saveConfig();
                     plugin.getConfigManager().reload();
+                    // Keep the unified DebugLogger in sync with the persisted value
+                    DebugLogger.setDebug(!dbg);
                     com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender,
                             plugin.getConfigManager().getPrefix() + " &7Debug mode: " + (!dbg ? "&aenabled &7(console)" : "&cdisabled"));
                 }

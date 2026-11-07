@@ -91,8 +91,16 @@ public class CustomCommandExecutor implements CommandExecutor {
             long remaining = (lastUsed + (cooldown * 1000L)) - currentTime;
 
             if (remaining > 0) {
-                DebugLogger.debug("Cooldown active for /" + commandName + ": " + player.getName() + " must wait " + (remaining / 1000 + 1) + "s");
-                String message = plugin.getLanguageManager().getMessage("command-cooldown", (remaining / 1000) + 1);
+                // C4 fix: the message key "command-cooldown" uses the literal "%time%"
+                // placeholder, which java.text.MessageFormat (used by
+                // LanguageManager.getMessage(key, args)) does NOT understand — it
+                // only binds {0}, {1}, ... So the seconds passed below are silently
+                // discarded and the player would otherwise see the literal
+                // "%time%". Substitute the placeholder manually before sending.
+                long secondsRemaining = (remaining / 1000) + 1;
+                DebugLogger.debug("Cooldown active for /" + commandName + ": " + player.getName() + " must wait " + secondsRemaining + "s");
+                String message = plugin.getLanguageManager().getMessage("command-cooldown", secondsRemaining);
+                message = message.replace("%time%", Long.toString(secondsRemaining));
                 CompatibilityUtils.sendMessage(player, message);
                 return true;
             }
