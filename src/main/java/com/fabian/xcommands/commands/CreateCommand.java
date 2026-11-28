@@ -3,7 +3,7 @@ package com.fabian.xcommands.commands;
 import com.fabian.xcommands.XCommands;
 import com.fabian.xcommands.utils.CompatibilityUtils;
 import com.fabian.xcommands.utils.DebugLogger;
-import com.fabian.xcommands.utils.SchedulerUtil;
+import com.fabian.xapi.scheduler.SchedulerUtil;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 

@@ -14,7 +14,7 @@ import com.fabian.xcommands.menus.AliasMenu;
 import com.fabian.xcommands.menus.SoundMenu;
 import com.fabian.xcommands.menus.MenuHolder;
 import com.fabian.xcommands.menus.MenuHolder.MenuType;
-import com.fabian.xcommands.utils.SchedulerUtil;
+import com.fabian.xapi.scheduler.SchedulerUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;

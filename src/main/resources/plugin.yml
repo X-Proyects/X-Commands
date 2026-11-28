@@ -5,7 +5,7 @@ api-version: 1.18
 folia-supported: true
 authors: [Fabian]
 description: "You can create custom commands with an interactive GUI."
-softdepend: [Vault, PlaceholderAPI]
+softdepend: [Vault, PlaceholderAPI, X-API]
 
 commands:
   xc:

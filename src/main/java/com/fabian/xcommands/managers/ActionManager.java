@@ -2,7 +2,7 @@ package com.fabian.xcommands.managers;
 
 import com.fabian.xcommands.XCommands;
 import com.fabian.xcommands.actions.*;
-import com.fabian.xcommands.utils.SchedulerUtil;
+import com.fabian.xapi.scheduler.SchedulerUtil;
 import com.fabian.xcommands.utils.DebugLogger;
 import org.bukkit.entity.Player;
 
@@ -80,6 +80,7 @@ public class ActionManager {
         registerAction(new SendToAction());
         registerAction(new GiveMoneyAction());
         registerAction(new TakeMoneyAction());
+        registerAction(new GamemodeAction());
 
         // C2 fix: The ActionTypeSelectionMenu emits the legacy tags "CLOSE" and
         // "SENT_TO" (so the existing gui-type-close / gui-type-sent-to language

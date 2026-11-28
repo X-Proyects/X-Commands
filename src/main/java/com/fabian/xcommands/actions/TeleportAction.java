@@ -2,7 +2,7 @@ package com.fabian.xcommands.actions;
 
 import com.fabian.xcommands.XCommands;
 import com.fabian.xcommands.utils.DebugLogger;
-import com.fabian.xcommands.utils.SchedulerUtil;
+import com.fabian.xapi.scheduler.SchedulerUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;

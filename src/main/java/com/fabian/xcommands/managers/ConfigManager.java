@@ -1,7 +1,7 @@
 package com.fabian.xcommands.managers;
 
 import com.fabian.xcommands.XCommands;
-import com.fabian.xcommands.utils.ConfigUpdater;
+import com.fabian.xapi.config.ConfigUpdater;
 import com.fabian.xcommands.utils.DebugLogger;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -114,7 +114,7 @@ public class ConfigManager {
                 ConfigUpdater.update(plugin, "config.yml", new File(plugin.getDataFolder(), "config.yml"));
                 
                 // Also update all language files
-                String[] langFiles = { "en.yml", "es.yml", "ja.yml", "pt.yml", "ru.yml", "custom.yml" };
+                String[] langFiles = { "messages_en.yml", "messages_es.yml", "messages_ja.yml", "messages_pt.yml", "messages_ru.yml", "messages_custom.yml" };
                 File messagesFolder = new File(plugin.getDataFolder(), "messages");
                 for (String langFile : langFiles) {
                     File diskLangFile = new File(messagesFolder, langFile);

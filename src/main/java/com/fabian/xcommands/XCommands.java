@@ -34,23 +34,34 @@ public class XCommands extends JavaPlugin {
     private GUIManager guiManager;
     private CommandInterceptorListener commandInterceptorListener;
     private UpdateChecker updateChecker;
-    private com.fabian.xcommands.metrics.Metrics metrics;
+    private com.fabian.xapi.metrics.Metrics metrics;
 
     public void logInfo(String message) {
-        getLogger().info(message);
+        com.fabian.xapi.XAPI.log(this, message);
     }
 
     public void logWarning(String message) {
-        getLogger().warning(message);
+        com.fabian.xapi.XAPI.logWarning(this, message);
     }
 
     public void logError(String message) {
-        getLogger().severe(message);
+        com.fabian.xapi.XAPI.logError(this, message);
+    }
+
+    private boolean xapiReady = false;
+
+    @Override
+    public void onLoad() {
+        this.xapiReady = com.fabian.xcommands.bootstrap.XAPIBootstrapper.ensurePresent(this);
     }
 
     @SuppressWarnings("deprecation")
     @Override
     public void onEnable() {
+        if (!xapiReady && getServer().getPluginManager().getPlugin("X-API") == null) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         instance = this;
 
         // Unified debug system (canonical DebugLogger)
@@ -204,7 +215,7 @@ public class XCommands extends JavaPlugin {
     private void setupMetrics() {
         if (getConfig().getBoolean("metrics", true)) {
             try {
-                metrics = new com.fabian.xcommands.metrics.Metrics(this, BSTATS_ID);
+                metrics = new com.fabian.xapi.metrics.Metrics(this, BSTATS_ID);
             } catch (Exception e) {
                 logWarning("Could not start bStats Metrics: " + e.getMessage());
             }

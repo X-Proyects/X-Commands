@@ -2,7 +2,7 @@ package com.fabian.xcommands.managers;
 
 import com.fabian.xcommands.XCommands;
 import com.fabian.xcommands.utils.ColorUtils;
-import com.fabian.xcommands.utils.ConfigUpdater;
+import com.fabian.xapi.config.ConfigUpdater;
 import com.fabian.xcommands.utils.DebugLogger;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -40,10 +40,9 @@ public class LanguageManager {
     public void loadLanguage() {
         DebugLogger.debug("Loading language file (lang=" + plugin.getConfigManager().getLanguage() + ")...");
         messageCache.clear();
-        String lang = plugin.getConfigManager().getLanguage();
-
-        String fileName = lang.endsWith(".yml") ? lang : lang + ".yml";
+        String lang = plugin.getConfigManager().getLanguage().toLowerCase().replaceFirst("^messages_", "");
         String langBase = lang.endsWith(".yml") ? lang.substring(0, lang.length() - 4) : lang;
+        String fileName = "messages_" + langBase + ".yml";
 
         File oldFolder = new File(plugin.getDataFolder(), "languages");
         File messagesFolder = new File(plugin.getDataFolder(), "messages");
@@ -87,7 +86,7 @@ public class LanguageManager {
         // Update physical files on disk first (adds missing keys)
         updateLanguageFile(fileName);
         if (!langBase.equalsIgnoreCase("en") && !langBase.equalsIgnoreCase("custom")) {
-            updateLanguageFile("en.yml");
+            updateLanguageFile("messages_en.yml");
         }
 
         // Load the selected language file
@@ -106,26 +105,26 @@ public class LanguageManager {
 
             // Fallback for missing keys in memory
             if (!langBase.equalsIgnoreCase("en") && !langBase.equalsIgnoreCase("custom")) {
-                loadFallbacks("en.yml");
+                loadFallbacks("messages_en.yml");
                 loadInternalFallbacks("en");
             }
         } else {
             plugin.logWarning("Target language file not found: " + fileName);
-            plugin.logInfo("&eAttempting to fallback to &fen.yml&e...");
-            languageFile = new File(messagesFolder, "en.yml");
+            plugin.logInfo("&eAttempting to fallback to &fmessages_en.yml&e...");
+            languageFile = new File(messagesFolder, "messages_en.yml");
             if (languageFile.exists()) {
                 languageConfig = YamlConfiguration.loadConfiguration(languageFile);
                 loadInternalFallbacks("en");
-                plugin.logInfo("&aSuccessfully fell back to &fen.yml");
+                plugin.logInfo("&aSuccessfully fell back to &fmessages_en.yml");
             } else {
-                plugin.logError("CRITICAL: en.yml not found! Creating an empty configuration.");
+                plugin.logError("CRITICAL: messages_en.yml not found! Creating an empty configuration.");
                 loadInternalFallbacks("en");
             }
         }
     }
 
     private void saveDefaultLanguageFiles() {
-        String[] defaults = { "en.yml", "es.yml", "ja.yml", "pt.yml", "ru.yml", "custom.yml" };
+        String[] defaults = { "messages_en.yml", "messages_es.yml", "messages_ja.yml", "messages_pt.yml", "messages_ru.yml", "messages_custom.yml" };
         File messagesFolder = new File(plugin.getDataFolder(), "messages");
 
         for (String def : defaults) {
@@ -306,7 +305,8 @@ public class LanguageManager {
      * Loads internal language strings from the JAR resources
      */
     private void loadInternalFallbacks(String langCode) {
-        try (InputStream resourceStream = plugin.getResource("messages/" + langCode + ".yml")) {
+        langCode = langCode.toLowerCase().replaceFirst("^messages_", "");
+        try (InputStream resourceStream = plugin.getResource("messages/messages_" + langCode + ".yml")) {
             if (resourceStream == null)
                 return;
 
@@ -341,7 +341,7 @@ public class LanguageManager {
         
         if (files != null) {
             for (File file : files) {
-                languages.add(file.getName().substring(0, file.getName().length() - 4));
+                languages.add(file.getName().replaceFirst("^messages_", "").substring(0, file.getName().replaceFirst("^messages_", "").length() - 4));
             }
         }
         return languages;
@@ -359,7 +359,9 @@ public class LanguageManager {
      * @return true if the active language was reloaded
      */
     public boolean forceReloadMessages(String langCode) {
-        String fileName = langCode.endsWith(".yml") ? langCode : langCode + ".yml";
+        String cleanCode = langCode.toLowerCase().replaceFirst("^messages_", "");
+        if (cleanCode.endsWith(".yml")) cleanCode = cleanCode.substring(0, cleanCode.length() - 4);
+        String fileName = "messages_" + cleanCode + ".yml";
         File messagesFolder = new File(plugin.getDataFolder(), "messages");
         File diskFile = new File(messagesFolder, fileName);
 
@@ -371,7 +373,7 @@ public class LanguageManager {
 
         String currentLang = plugin.getConfigManager().getLanguage();
         String currentBase = currentLang.endsWith(".yml") ? currentLang.substring(0, currentLang.length() - 4) : currentLang;
-        if (currentBase.equalsIgnoreCase(langCode)) {
+        if (currentBase.equalsIgnoreCase(cleanCode)) {
             reload();
             return true;
         }
@@ -388,7 +390,9 @@ public class LanguageManager {
     public int forceReloadAllMessages() {
         java.util.List<String> available = getAvailableLanguages();
         for (String lang : available) {
-            String fileName = lang.endsWith(".yml") ? lang : lang + ".yml";
+            String cleanCode = lang.toLowerCase().replaceFirst("^messages_", "");
+            if (cleanCode.endsWith(".yml")) cleanCode = cleanCode.substring(0, cleanCode.length() - 4);
+            String fileName = "messages_" + cleanCode + ".yml";
             File messagesFolder = new File(plugin.getDataFolder(), "messages");
             File diskFile = new File(messagesFolder, fileName);
 
@@ -411,7 +415,9 @@ public class LanguageManager {
      * @return true if the active language was reloaded
      */
     public boolean forceResetMessages(String langCode) {
-        String fileName = langCode.endsWith(".yml") ? langCode : langCode + ".yml";
+        String cleanCode = langCode.toLowerCase().replaceFirst("^messages_", "");
+        if (cleanCode.endsWith(".yml")) cleanCode = cleanCode.substring(0, cleanCode.length() - 4);
+        String fileName = "messages_" + cleanCode + ".yml";
         File messagesFolder = new File(plugin.getDataFolder(), "messages");
         File diskFile = new File(messagesFolder, fileName);
 
@@ -423,7 +429,7 @@ public class LanguageManager {
 
         String currentLang = plugin.getConfigManager().getLanguage();
         String currentBase = currentLang.endsWith(".yml") ? currentLang.substring(0, currentLang.length() - 4) : currentLang;
-        if (currentBase.equalsIgnoreCase(langCode)) {
+        if (currentBase.equalsIgnoreCase(cleanCode)) {
             reload();
             return true;
         }
@@ -438,7 +444,7 @@ public class LanguageManager {
      * @return the number of language files that were reset
      */
     public int forceResetAllMessages() {
-        String[] defaults = { "en.yml", "es.yml", "ja.yml", "pt.yml", "ru.yml", "custom.yml" };
+        String[] defaults = { "messages_en.yml", "messages_es.yml", "messages_ja.yml", "messages_pt.yml", "messages_ru.yml", "messages_custom.yml" };
         File messagesFolder = new File(plugin.getDataFolder(), "messages");
 
         for (String def : defaults) {
