@@ -6,14 +6,18 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.logging.Logger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Auto-downloader for X-API.
@@ -25,14 +29,24 @@ import java.util.logging.Logger;
 public final class XAPIBootstrapper {
 
     private static final String JAR_NAME = "X-API.jar";
-    private static final String MODRINTH_API_URL =
-            "https://api.modrinth.com/v2/project/xapi/version?limit=1";
+    private static final String USER_AGENT = "X-Commands-AutoDownloader/3.0 (https://github.com/X-Proyects/X-Commands)";
+    private static final String[] MODRINTH_SLUGS = {"x-api", "xapi"};
+    private static final String MODRINTH_VERSION_TEMPLATE =
+            "https://api.modrinth.com/v2/project/%s/version?limit=1";
+    private static final String GITHUB_LATEST_RELEASE_API =
+            "https://api.github.com/repos/X-Proyects/X-API/releases/latest";
     private static final String SPIGET_DOWNLOAD_URL =
             "https://api.spiget.org/v2/resources/140963/download";
+
+    private static final Pattern MODRINTH_URL_PATTERN =
+            Pattern.compile("\"url\"\\s*:\\s*\"(https://cdn\\.modrinth\\.com/[^\"]+\\.jar)\"");
+    private static final Pattern GITHUB_JAR_PATTERN =
+            Pattern.compile("\"browser_download_url\"\\s*:\\s*\"(https://[^\"]+\\.jar)\"");
 
     private XAPIBootstrapper() {
     }
 
+    @SuppressWarnings("deprecation")
     public static boolean ensurePresent(JavaPlugin plugin) {
         Logger log = plugin.getLogger();
 
@@ -64,28 +78,46 @@ public final class XAPIBootstrapper {
             );
         } else {
             log.severe("Could not auto-download X-API. Please install it manually in plugins/");
-            log.severe("Download X-API from Modrinth or SpigotMC.");
+            log.severe("Download X-API from Modrinth (https://modrinth.com/plugin/x-api) or SpigotMC (https://www.spigotmc.org/resources/140963/).");
         }
         return false;
     }
 
     private static boolean downloadXAPI(File destination, Logger log) {
-
-        String modrinthUrl = resolveModrinthUrl(log);
-        if (modrinthUrl != null && downloadFrom(modrinthUrl, destination, log)) return true;
-
-        if (!SPIGET_DOWNLOAD_URL.contains("/resources/0/")) {
-            return downloadFrom(SPIGET_DOWNLOAD_URL, destination, log);
+        // 1. Modrinth (tries both x-api and xapi slugs)
+        for (String slug : MODRINTH_SLUGS) {
+            String modrinthUrl = resolveModrinthUrl(slug, log);
+            if (modrinthUrl != null && downloadFrom(modrinthUrl, destination, log)) {
+                return true;
+            }
         }
-        return false;
+
+        // 2. GitHub Releases fallback
+        String githubUrl = resolveGitHubReleaseUrl(log);
+        if (githubUrl != null && downloadFrom(githubUrl, destination, log)) {
+            return true;
+        }
+
+        // 3. Spiget fallback (note: returns HTTP 403 if Spigot resource uses external download URL)
+        return downloadFrom(SPIGET_DOWNLOAD_URL, destination, log);
     }
 
     private static boolean downloadFrom(String urlStr, File destination, Logger log) {
+        return downloadFrom(urlStr, destination, log, 0);
+    }
+
+    private static boolean downloadFrom(String urlStr, File destination, Logger log, int redirectDepth) {
+        if (redirectDepth > 5) {
+            log.warning("Too many redirects from " + urlStr);
+            return false;
+        }
+
         HttpURLConnection conn = null;
+        File tempFile = new File(destination.getParentFile(), destination.getName() + ".part");
         try {
             URL url = URI.create(urlStr).toURL();
             conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestProperty("User-Agent", "X-Projects-AutoDownloader/1.0");
+            conn.setRequestProperty("User-Agent", USER_AGENT);
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(30000);
             conn.setInstanceFollowRedirects(true);
@@ -97,7 +129,7 @@ public final class XAPIBootstrapper {
                 String location = conn.getHeaderField("Location");
                 conn.disconnect();
                 if (location != null && !location.isEmpty()) {
-                    return downloadFrom(location, destination, log);
+                    return downloadFrom(location, destination, log, redirectDepth + 1);
                 }
                 return false;
             }
@@ -112,19 +144,21 @@ public final class XAPIBootstrapper {
             }
 
             try (InputStream in = conn.getInputStream()) {
-                Files.copy(in, destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(in, tempFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
 
-            if (destination.length() < 1024) {
-                log.warning("Downloaded file looks invalid (" + destination.length() + " bytes).");
-                destination.delete();
+            if (!isValidJarFile(tempFile)) {
+                log.warning("Downloaded file from " + urlStr + " is not a valid JAR (" + tempFile.length() + " bytes).");
+                tempFile.delete();
                 return false;
             }
+
+            Files.move(tempFile.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
             return true;
         } catch (Exception e) {
             log.warning("Download failed from " + urlStr + ": " + e.getMessage());
-            if (destination.exists()) {
-                destination.delete();
+            if (tempFile.exists()) {
+                tempFile.delete();
             }
             return false;
         } finally {
@@ -134,35 +168,74 @@ public final class XAPIBootstrapper {
         }
     }
 
-    private static String resolveModrinthUrl(Logger log) {
+    private static boolean isValidJarFile(File file) {
+        if (!file.exists() || file.length() < 1024) {
+            return false;
+        }
+        try (InputStream in = Files.newInputStream(file.toPath())) {
+            byte[] header = new byte[2];
+            if (in.read(header) < 2) {
+                return false;
+            }
+            // ZIP/JAR magic bytes 'PK'
+            return header[0] == 0x50 && header[1] == 0x4B;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static String resolveModrinthUrl(String slug, Logger log) {
+        String apiUrl = String.format(MODRINTH_VERSION_TEMPLATE, slug);
+        String json = fetchJson(apiUrl, log);
+        if (json == null) {
+            return null;
+        }
+
+        Matcher matcher = MODRINTH_URL_PATTERN.matcher(json);
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+        return null;
+    }
+
+    private static String resolveGitHubReleaseUrl(Logger log) {
+        String json = fetchJson(GITHUB_LATEST_RELEASE_API, log);
+        if (json == null) {
+            return null;
+        }
+
+        Matcher matcher = GITHUB_JAR_PATTERN.matcher(json);
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+        return null;
+    }
+
+    private static String fetchJson(String apiUrl, Logger log) {
         HttpURLConnection conn = null;
         try {
-            URL url = URI.create(MODRINTH_API_URL).toURL();
+            URL url = URI.create(apiUrl).toURL();
             conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestProperty("User-Agent", "X-Projects-AutoDownloader/1.0");
+            conn.setRequestProperty("User-Agent", USER_AGENT);
+            conn.setRequestProperty("Accept", "application/json");
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(10000);
 
-            if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
+            int status = conn.getResponseCode();
+            if (status != HttpURLConnection.HTTP_OK) {
+                return null;
+            }
 
             StringBuilder sb = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = br.readLine()) != null) {
                     sb.append(line);
                 }
             }
-            String json = sb.toString();
-            int filesIdx = json.indexOf("\"files\"");
-            if (filesIdx < 0) return null;
-            int urlIdx = json.indexOf("\"url\"", filesIdx);
-            if (urlIdx < 0) return null;
-            int start = json.indexOf('"', urlIdx + 5) + 1;
-            int end = json.indexOf('"', start);
-            if (start <= 0 || end <= start) return null;
-            return json.substring(start, end);
+            return sb.toString();
         } catch (Exception e) {
-            log.warning("Modrinth lookup failed: " + e.getMessage());
+            log.warning("Lookup failed for " + apiUrl + ": " + e.getMessage());
             return null;
         } finally {
             if (conn != null) {
