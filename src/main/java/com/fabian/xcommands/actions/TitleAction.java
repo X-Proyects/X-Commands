@@ -28,9 +28,9 @@ public class TitleAction implements Action {
             }
             String subtitle = parts.length > 1 ? PlaceholderUtils.process(parts[1].trim(), player) : "";
 
-            int fadeIn = parts.length > 2 ? Integer.parseInt(parts[2].trim()) : 10;
-            int stay = parts.length > 3 ? Integer.parseInt(parts[3].trim()) : 70;
-            int fadeOut = parts.length > 4 ? Integer.parseInt(parts[4].trim()) : 20;
+            int fadeIn = parts.length > 2 ? (int) Math.round(Double.parseDouble(parts[2].trim())) : 10;
+            int stay = parts.length > 3 ? (int) Math.round(Double.parseDouble(parts[3].trim())) : 70;
+            int fadeOut = parts.length > 4 ? (int) Math.round(Double.parseDouble(parts[4].trim())) : 20;
 
             // Clamp to non-negative values to prevent unexpected API behavior
             fadeIn = Math.max(0, fadeIn);

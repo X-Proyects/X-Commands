@@ -141,6 +141,10 @@ chat-input-cancel: "cancel"
 chat-input-timeout: "&cВремя ожидания истекло."
 chat-input-invalid-material: "&cНедопустимое название материала!"
 chat-input-invalid-world: "&cМир не найден!"
+chat-input-invalid-number: "&cНеверный формат числа!"
+chat-input-invalid-particle: "&cНедопустимое название частиц!"
+chat-input-teleport-coords: "&eВведите координаты в чат: &f<x> <y> <z> [yaw] [pitch] &e(или 'cancel'):"
+chat-input-gamemode-player: "&eВведите имя игрока или плейсхолдер (напр. {arg0} или 'none' для себя, или 'cancel'):"
 
 
 # ============================================
@@ -241,10 +245,14 @@ gui-main-sort-material: "По типу материала"
 gui-main-sort-actions: "По числу действий"
 gui-main-sort-newest: "Сначала новые"
 gui-main-sort-registered: "По статусу (Активные)"
-gui-main-sort-active: "&a▶ {0}"
-gui-main-sort-inactive: "&7  {0}"
+gui-main-sort-active: "&a● {0}"
+gui-main-sort-inactive: "&7○ {0}"
 gui-main-sort-click-left: "&eЛКМ: &7Следующий порядок"
 gui-main-sort-click-right: "&eПКМ: &7Предыдущий порядок"
+gui-main-lore-status: "&7Статус: {0}"
+gui-main-lore-actions: "&7Действия: &f{0}"
+gui-main-lore-permission: "&7Права: &f{0}"
+gui-main-lore-cooldown: "&7Кулдаун: &f{0}с"
 
 
 # ============================================
@@ -433,7 +441,7 @@ gui-teleport-menu-title: "&8Действие Телепорт: &3{0}"
 gui-teleport-current: "&eТекущее положение"
 gui-teleport-current-lore: "&7Нажмите, чтобы использовать вашу позицию"
 gui-teleport-coords: "&eКоординаты вручную"
-gui-teleport-coords-lore: "&7X: &f{0}|&7Y: &f{1}|&7Z: &f{2}| |&bНажмите для изменения"
+gui-teleport-coords-lore: "&7X: &f{0}|&7Y: &f{1}|&7Z: &f{2}|&7Yaw: &f{3}|&7Pitch: &f{4}| |&bНажмите для изменения"
 gui-teleport-world: "&eМир"
 gui-teleport-world-lore: "&7Текущий: &f{0}| |&bНажмите для изменения"
 
@@ -471,6 +479,7 @@ gui-particle-type: "&eТип частиц"
 gui-particle-type-lore: "&7Текущий: &f{0}| |&bНажмите для изменения"
 gui-particle-amount: "&eКоличество"
 gui-particle-amount-lore: "&7Текущее: &f{0}| |&bНажмите для изменения"
+gui-particle-offsets: "&7Смещение: &f{0}"
 
 
 # ============================================
@@ -483,6 +492,21 @@ gui-sound-volume: "&eИзменить громкость"
 gui-sound-volume-lore: "&7Текущая: &f{0}| |&bНажмите, чтобы изменить"
 gui-sound-pitch: "&eИзменить высоту тона"
 gui-sound-pitch-lore: "&7Текущая: &f{0}| |&bНажмите, чтобы изменить"
+
+
+# ============================================
+# GUI - GAMEMODE ACTION MENU
+# ============================================
+gui-gamemode-menu-title: "&8Режим игры: &3/{0}"
+gui-gamemode-survival: "&aВыживание"
+gui-gamemode-creative: "&bТворческий"
+gui-gamemode-adventure: "&eПриключение"
+gui-gamemode-spectator: "&7Наблюдатель"
+gui-gamemode-player: "&eЦелевой игрок"
+gui-gamemode-player-lore: "&7Текущий: &f{0}| |&bЛКМ для изменения|&cПКМ для себя"
+gui-gamemode-self: "Сам игрок"
+gui-gamemode-selected: "&a● Выбрано"
+gui-gamemode-select: "&7○ Нажмите для выбора"
 
 
 # ============================================

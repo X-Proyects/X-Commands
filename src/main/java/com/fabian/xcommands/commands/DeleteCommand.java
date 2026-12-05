@@ -18,7 +18,7 @@ public class DeleteCommand {
 
     public boolean execute(CommandSender sender, String[] args) {
         if (!sender.hasPermission("xcommands.admin.delete")) {
-            CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessage("no-permission"));
+            CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("no-permission"));
             return true;
         }
 

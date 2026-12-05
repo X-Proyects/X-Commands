@@ -391,7 +391,7 @@ public class CommandManager {
             // permission: xcommands.ejemplo -> permission: xcommands.newname
             content = content.replaceAll("(?m)^permission:.*", "permission: xcommands." + java.util.regex.Matcher.quoteReplacement(commandName.toLowerCase()));
             // display-name: "..." -> display-name: "&bNewName"
-            content = content.replaceAll("(?m)^(\\s*)display-name:.*", java.util.regex.Matcher.quoteReplacement("$1display-name: \"&b" + commandName + "\""));
+            content = content.replaceAll("(?m)^(\\s*)display-name:.*", "$1display-name: \"&b" + java.util.regex.Matcher.quoteReplacement(commandName) + "\"");
 
             // Save the file with comments
             File commandsFolder = new File(plugin.getDataFolder(), "commands");
@@ -576,8 +576,11 @@ public class CommandManager {
             }
             markDirty(commandName);
         } else if (path.equals("material")) {
-            executor.setMaterial(value.toString().toUpperCase());
-            markDirty(commandName);
+            org.bukkit.Material mat = org.bukkit.Material.matchMaterial(value.toString().trim().toUpperCase());
+            if (mat != null) {
+                executor.setMaterial(mat.name());
+                markDirty(commandName);
+            }
         } else if (path.equals("world")) {
             executor.setWorld(value.toString());
             markDirty(commandName);

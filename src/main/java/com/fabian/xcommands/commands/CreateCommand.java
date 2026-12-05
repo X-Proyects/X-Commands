@@ -20,7 +20,7 @@ public class CreateCommand {
 
     public boolean execute(CommandSender sender, String[] args) {
         if (!sender.hasPermission("xcommands.admin.create")) {
-            CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessage("no-permission"));
+            CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("no-permission"));
             return true;
         }
 

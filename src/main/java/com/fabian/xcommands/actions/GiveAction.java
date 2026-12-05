@@ -23,7 +23,7 @@ public class GiveAction implements Action {
             String[] parts = params.split(";");
 
             String materialName = parts[0].toUpperCase().trim();
-            int amount = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : 1;
+            int amount = parts.length > 1 ? (int) Math.round(Double.parseDouble(parts[1].trim())) : 1;
             if (amount <= 0) amount = 1;
 
             Material material = Material.matchMaterial(materialName);

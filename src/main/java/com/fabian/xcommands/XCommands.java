@@ -248,15 +248,16 @@ public class XCommands extends JavaPlugin {
         if (lang == null) return null;
         String raw = lang.getRawMessage(key);
         if (raw == null) return null;
+        String prefix = lang.getPrefix() + " ";
         switch (key) {
             case "update-available":
                 // {0} = current version, {1} = latest version
-                return raw.replace("{0}", "%current%").replace("{1}", "%latest%");
+                return prefix + raw.replace("{0}", "%current%").replace("{1}", "%latest%");
             case "update-download":
                 // {0} = download URL
-                return raw.replace("{0}", "%url%");
+                return prefix + raw.replace("{0}", "%url%");
             default:
-                return raw;
+                return prefix + raw;
         }
     }
 

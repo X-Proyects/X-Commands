@@ -18,7 +18,7 @@ public class LocateCommand {
         LanguageManager langManager = plugin.getLanguageManager();
         
         if (!sender.hasPermission("xcommands.admin.locate")) {
-            CompatibilityUtils.sendMessage(sender, langManager.getMessage("no-permission"));
+            CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("no-permission"));
             return true;
         }
 
@@ -27,17 +27,17 @@ public class LocateCommand {
         if (args.length == 1) {
             // Show current language and list available
             String current = langManager.getCurrentLanguage();
-            CompatibilityUtils.sendMessage(sender, langManager.getMessage("language-current", current));
-            CompatibilityUtils.sendMessage(sender, langManager.getMessage("language-list", String.join(", ", available)));
+            CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("language-current", current));
+            CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("language-list", String.join(", ", available)));
             return true;
         }
 
         String newLang = args[1].toLowerCase();
         if (available.contains(newLang)) {
             langManager.setLanguage(newLang);
-            CompatibilityUtils.sendMessage(sender, langManager.getMessage("language-changed", newLang));
+            CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("language-changed", newLang));
         } else {
-            CompatibilityUtils.sendMessage(sender, langManager.getMessage("language-not-found", String.join(", ", available)));
+            CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("language-not-found", String.join(", ", available)));
         }
 
         return true;

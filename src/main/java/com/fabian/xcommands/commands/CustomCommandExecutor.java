@@ -68,7 +68,7 @@ public class CustomCommandExecutor implements CommandExecutor {
         // Check permission
         if (!permission.isEmpty() && !sender.hasPermission(permission)) {
             DebugLogger.debug("Permission denied for /" + commandName + ": requires '" + permission + "', " + sender.getName() + " lacks it");
-            String message = plugin.getLanguageManager().getMessage("command-no-permission");
+            String message = plugin.getLanguageManager().getMessageWithPrefix("command-no-permission");
             CompatibilityUtils.sendMessage(sender, message);
             return true;
         }
@@ -76,7 +76,7 @@ public class CustomCommandExecutor implements CommandExecutor {
         // Check world restriction
         if (player != null && !world.isEmpty()) {
             if (!player.getWorld().getName().equalsIgnoreCase(world)) {
-                String message = plugin.getLanguageManager().getMessage("command-wrong-world");
+                String message = plugin.getLanguageManager().getMessageWithPrefix("command-wrong-world");
                 CompatibilityUtils.sendMessage(player, message);
                 return true;
             }
@@ -89,7 +89,7 @@ public class CustomCommandExecutor implements CommandExecutor {
             if (remainingSeconds > 0) {
                 long secondsRemaining = (long) Math.ceil(remainingSeconds);
                 DebugLogger.debug("Cooldown active for /" + commandName + ": " + player.getName() + " must wait " + secondsRemaining + "s");
-                String message = plugin.getLanguageManager().getMessage("command-cooldown", secondsRemaining);
+                String message = plugin.getLanguageManager().getMessageWithPrefix("command-cooldown", secondsRemaining);
                 message = message.replace("%time%", Long.toString(secondsRemaining));
                 CompatibilityUtils.sendMessage(player, message);
                 return true;
@@ -101,7 +101,7 @@ public class CustomCommandExecutor implements CommandExecutor {
         try {
             plugin.getActionManager().executeActions(player, actions, args);
         } catch (Exception e) {
-            String message = plugin.getLanguageManager().getMessage("command-error");
+            String message = plugin.getLanguageManager().getMessageWithPrefix("command-error");
             CompatibilityUtils.sendMessage(sender, message);
             plugin.logError("Error executing command " + commandName + ": " + e.getMessage());
         }

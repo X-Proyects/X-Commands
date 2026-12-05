@@ -25,7 +25,7 @@ public class CommandEditMenu extends BaseMenu {
 
                 Inventory inv = createInventory(
                                 new MenuHolder(MenuType.EDIT, commandName),
-                                45,
+                                54,
                                 lang.getMessage("gui-edit-title", commandName));
 
                 // Fill background
@@ -57,14 +57,6 @@ public class CommandEditMenu extends BaseMenu {
                 inv.setItem(13, createItem(toggleMat,
                                 lang.getMessage("gui-edit-reg"),
                                 lang.getMessage("gui-edit-reg-lore", toggleStatus).split("\\|")));
-
-                // World Restriction (Slot 14)
-                String worldString = executor.getWorld() == null || executor.getWorld().isEmpty()
-                                ? lang.getMessage("gui-none")
-                                : executor.getWorld();
-                inv.setItem(14, createItem(Material.GRASS_BLOCK,
-                                lang.getMessage("gui-edit-world"),
-                                lang.getMessage("gui-edit-world-lore", worldString).split("\\|")));
 
                 // Edit Actions
                 inv.setItem(15, createItem(Material.KNOWLEDGE_BOOK,
@@ -106,26 +98,34 @@ public class CommandEditMenu extends BaseMenu {
                                 lang.getMessage("gui-edit-material"),
                                 lang.getMessage("gui-edit-material-lore", cmdMat.name()).split("\\|")));
 
-                // Change Display Name (Slot 23)
+                // World Restriction (Slot 28)
+                String worldString = executor.getWorld() == null || executor.getWorld().isEmpty()
+                                ? lang.getMessage("gui-none")
+                                : executor.getWorld();
+                inv.setItem(28, createItem(Material.GRASS_BLOCK,
+                                lang.getMessage("gui-edit-world"),
+                                lang.getMessage("gui-edit-world-lore", worldString).split("\\|")));
+
+                // Change Display Name (Slot 29)
                 String displayNameString = executor.getDisplayName() == null || executor.getDisplayName().isEmpty()
                                 ? "&b" + executor.getCommandName()
                                 : executor.getDisplayName();
-                inv.setItem(23, createItem(Material.OAK_SIGN,
+                inv.setItem(29, createItem(Material.OAK_SIGN,
                                 lang.getMessage("gui-edit-displayname"),
                                 lang.getMessage("gui-edit-displayname-lore", displayNameString).split("\\|")));
 
-                // Save Changes
-                inv.setItem(40, createItem(Material.LIME_DYE,
+                // Save Changes (Slot 49)
+                inv.setItem(49, createItem(Material.LIME_DYE,
                                 lang.getMessage("gui-edit-save"),
                                 lang.getMessage("gui-edit-save-lore").split("\\|")));
 
-                // Delete Command
-                inv.setItem(44, createItem(Material.REDSTONE_BLOCK,
+                // Delete Command (Slot 53)
+                inv.setItem(53, createItem(Material.REDSTONE_BLOCK,
                                 lang.getMessage("gui-edit-delete"),
                                 lang.getMessage("gui-edit-delete-lore").split("\\|")));
 
-                // Back Button
-                addBackButton(inv, 36);
+                // Back Button (Slot 45)
+                addBackButton(inv, 45);
 
                 smartOpenInventory(player, inv);
         }

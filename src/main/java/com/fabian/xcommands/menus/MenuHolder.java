@@ -28,7 +28,8 @@ public class MenuHolder implements InventoryHolder {
         GIVE_MENU,
         PARTICLE_MENU,
         ALIAS_MENU,
-        SOUND_MENU
+        SOUND_MENU,
+        GAMEMODE_MENU
     }
 
     public MenuHolder(MenuType type) {

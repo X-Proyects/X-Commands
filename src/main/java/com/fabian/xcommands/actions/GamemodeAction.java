@@ -21,7 +21,7 @@ public class GamemodeAction implements Action {
             return;
         }
 
-        String[] parts = params.trim().split("\\s+");
+        String[] parts = params.trim().split("[;\\s]+");
         GameMode mode = parseGameMode(parts[0]);
         if (mode == null) {
             XCommands.getInstance().logWarning("[GAMEMODE] Invalid gamemode: " + parts[0]);
@@ -29,7 +29,7 @@ public class GamemodeAction implements Action {
         }
 
         Player target = player;
-        if (parts.length >= 2) {
+        if (parts.length >= 2 && !parts[1].equalsIgnoreCase("self") && !parts[1].equalsIgnoreCase("none")) {
             target = Bukkit.getPlayerExact(parts[1]);
             if (target == null) {
                 target = Bukkit.getPlayer(parts[1]);

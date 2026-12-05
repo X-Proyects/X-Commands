@@ -24,12 +24,14 @@ public class TeleportMenu extends BaseMenu {
 
         String currentAction = executor.getActions().get(actionIndex);
 
-        // Parse: [TELEPORT] world;x;y;z
+        // Parse: [TELEPORT] world;x;y;z;yaw;pitch
         String[] parts = parseTeleport(currentAction);
         String world = parts[0];
         String x = parts[1];
         String y = parts[2];
         String z = parts[3];
+        String yaw = parts[4];
+        String pitch = parts[5];
 
         Inventory inv = createInventory(
                 new MenuHolder(MenuType.TELEPORT_MENU, commandName, actionIndex),
@@ -46,7 +48,7 @@ public class TeleportMenu extends BaseMenu {
         // Manual Coordinates (Slot 13)
         inv.setItem(13, createItem(Material.PAPER,
                 lang.getMessage("gui-teleport-coords"),
-                lang.getMessage("gui-teleport-coords-lore", x, y, z).split("\\|")));
+                lang.getMessage("gui-teleport-coords-lore", x, y, z, yaw, pitch).split("\\|")));
 
         // World (Slot 15)
         inv.setItem(15, createItem(Material.GRASS_BLOCK,
@@ -67,20 +69,26 @@ public class TeleportMenu extends BaseMenu {
         String x = "0";
         String y = "64";
         String z = "0";
+        String yaw = "0";
+        String pitch = "0";
 
         if (action.contains("]")) {
             String content = action.substring(action.indexOf("]") + 1).trim();
             String[] parts = content.split(";");
-            if (parts.length > 0)
-                world = parts[0];
-            if (parts.length > 1)
-                x = parts[1];
-            if (parts.length > 2)
-                y = parts[2];
-            if (parts.length > 3)
-                z = parts[3];
+            if (parts.length > 0 && !parts[0].trim().isEmpty())
+                world = parts[0].trim();
+            if (parts.length > 1 && !parts[1].trim().isEmpty())
+                x = parts[1].trim();
+            if (parts.length > 2 && !parts[2].trim().isEmpty())
+                y = parts[2].trim();
+            if (parts.length > 3 && !parts[3].trim().isEmpty())
+                z = parts[3].trim();
+            if (parts.length > 4 && !parts[4].trim().isEmpty())
+                yaw = parts[4].trim();
+            if (parts.length > 5 && !parts[5].trim().isEmpty())
+                pitch = parts[5].trim();
         }
 
-        return new String[] { world, x, y, z };
+        return new String[] { world, x, y, z, yaw, pitch };
     }
 }

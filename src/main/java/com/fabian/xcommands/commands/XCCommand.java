@@ -55,11 +55,11 @@ public class XCCommand implements CommandExecutor, TabCompleter {
 
         if (subCommand.equals("-gui")) {
             if (!sender.hasPermission("xcommands.admin.gui")) {
-                com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessage("no-permission"));
+                com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("no-permission"));
                 return true;
             }
             if (!(sender instanceof org.bukkit.entity.Player)) {
-                com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessage("player-only"));
+                com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("player-only"));
                 return true;
             }
             plugin.getGUIManager().openMainMenu((org.bukkit.entity.Player) sender);
@@ -159,7 +159,7 @@ public class XCCommand implements CommandExecutor, TabCompleter {
         }
 
         if (visible.isEmpty()) {
-            com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, lang.getMessage("no-permission"));
+            com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, lang.getMessageWithPrefix("no-permission"));
             return;
         }
 
@@ -270,7 +270,7 @@ public class XCCommand implements CommandExecutor, TabCompleter {
      */
     private boolean sendVersionInfo(CommandSender sender) {
         if (!sender.hasPermission("xcommands.admin.version")) {
-            com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessage("no-permission"));
+            com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("no-permission"));
             return true;
         }
 

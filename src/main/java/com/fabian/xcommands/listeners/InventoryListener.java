@@ -3,6 +3,7 @@ package com.fabian.xcommands.listeners;
 import com.fabian.xcommands.XCommands;
 import com.fabian.xcommands.commands.CustomCommandExecutor;
 import com.fabian.xcommands.utils.DebugLogger;
+import com.fabian.xcommands.actions.ParticleAction;
 import com.fabian.xcommands.menus.TitleMenu;
 import com.fabian.xcommands.menus.TeleportMenu;
 import com.fabian.xcommands.menus.EffectMenu;
@@ -12,8 +13,10 @@ import com.fabian.xcommands.menus.ActionReorderMenu;
 import com.fabian.xcommands.menus.NumericActionMenu;
 import com.fabian.xcommands.menus.AliasMenu;
 import com.fabian.xcommands.menus.SoundMenu;
+import com.fabian.xcommands.menus.GamemodeMenu;
 import com.fabian.xcommands.menus.MenuHolder;
 import com.fabian.xcommands.menus.MenuHolder.MenuType;
+import com.fabian.xcommands.utils.SoundUtils;
 import com.fabian.xapi.scheduler.SchedulerUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -129,7 +132,7 @@ public class InventoryListener implements Listener {
                 if (currentTime - lastTime < 5000) {
                     // User confirmed exit
                     closeWarningTimestamps.remove(uuid);
-                    event.getPlayer().sendMessage(plugin.getLanguageManager().getMessage("changes-discarded"));
+                    event.getPlayer().sendMessage(plugin.getLanguageManager().getMessageWithPrefix("changes-discarded"));
                     plugin.getCommandManager().reloadCommand(cmdName);
                     return;
                 }
@@ -143,7 +146,7 @@ public class InventoryListener implements Listener {
                 event.getPlayer().openInventory(event.getInventory());
             });
             
-            event.getPlayer().sendMessage(plugin.getLanguageManager().getMessage("unsaved-changes-warning"));
+            event.getPlayer().sendMessage(plugin.getLanguageManager().getMessageWithPrefix("unsaved-changes-warning"));
         }
     }
 
@@ -252,6 +255,9 @@ public class InventoryListener implements Listener {
             case SOUND_MENU:
                 handleSoundMenu(event, player, clicked, cmdName, holder.getActionIndex());
                 break;
+            case GAMEMODE_MENU:
+                handleGamemodeMenu(event, player, clicked, cmdName, holder.getActionIndex());
+                break;
             default:
                 break;
         }
@@ -292,7 +298,7 @@ public class InventoryListener implements Listener {
         // Create Command button (Slot 49)
         if (slot == 49 && clicked.getType() == Material.NETHER_STAR) {
             if (!player.isOp() && !player.hasPermission("xcommands.admin.create")) {
-                player.sendMessage(plugin.getLanguageManager().getMessage("no-permission"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("no-permission"));
                 return;
             }
             requestChatInput(player, "NEW", InputType.CREATE_COMMAND, -1);
@@ -316,9 +322,9 @@ public class InventoryListener implements Listener {
             String cmdName) {
         int slot = event.getSlot();
 
-        // Check permission once for most edit actions
-        if (slot != 36 && !hasPermission(player, "xcommands.admin.edit")) {
-            if (slot != 44 || !hasPermission(player, "xcommands.admin.delete")) {
+        // Check permission once for most edit actions (45 = Back, 53 = Delete)
+        if (slot != 45 && !hasPermission(player, "xcommands.admin.edit")) {
+            if (slot != 53 || !hasPermission(player, "xcommands.admin.delete")) {
                 return;
             }
         }
@@ -342,10 +348,6 @@ public class InventoryListener implements Listener {
                     player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 1, 1);
                     plugin.getGUIManager().openCommandEditMenu(player, cmdName);
                 });
-                break;
-
-            case 14: // World Restriction
-                requestChatInput(player, cmdName, InputType.COMMAND_WORLD, -1);
                 break;
 
             case 15: // Actions Menu
@@ -378,25 +380,29 @@ public class InventoryListener implements Listener {
                 requestChatInput(player, cmdName, InputType.COMMAND_MATERIAL, -1);
                 break;
 
-            case 23: // Display Name
+            case 28: // World Restriction
+                requestChatInput(player, cmdName, InputType.COMMAND_WORLD, -1);
+                break;
+
+            case 29: // Display Name
                 requestChatInput(player, cmdName, InputType.COMMAND_DISPLAYNAME, -1);
                 break;
 
-            case 36: // Back Button
+            case 45: // Back Button
                 scheduleTransition(player, () -> {
                     plugin.getGUIManager().openMainMenu(player);
                 });
                 break;
 
-            case 40: // Save Changes
+            case 49: // Save Changes
                 scheduleTransition(player, () -> {
                     plugin.getCommandManager().saveCommand(cmdName);
-                    player.sendMessage(plugin.getLanguageManager().getMessage("command-saved"));
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-saved"));
                     plugin.getGUIManager().openMainMenu(player);
                 });
                 break;
 
-            case 44: // Delete Command
+            case 53: // Delete Command
                 if (!hasPermission(player, "xcommands.admin.delete"))
                     return;
                 scheduleTransition(player, () -> {
@@ -416,7 +422,7 @@ public class InventoryListener implements Listener {
                 return;
             }
             if (plugin.getCommandManager().deleteCommand(cmdName)) {
-                player.sendMessage(plugin.getLanguageManager().getMessage("command-deleted-success"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-deleted-success"));
                 plugin.getGUIManager().openMainMenu(player);
             }
         } else if (clicked.getType() == Material.RED_CONCRETE) {
@@ -598,13 +604,20 @@ public class InventoryListener implements Listener {
                         });
                         break;
 
+                    case "GAMEMODE":
+                        // Open gamemode menu
+                        scheduleTransition(player, () -> {
+                            new GamemodeMenu(plugin).open(player, cmdName, actionIdx);
+                        });
+                        break;
+
                     case "IF_OP":
                     case "CLOSE":
                     case "CLOSE_INVENTORY":
                     case "[":
                     case "]":
                         // IF_OP, CLOSE, CLOSE_INVENTORY, and brackets do not take values
-                        player.sendMessage(plugin.getLanguageManager().getMessage("action-no-value-needed"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-no-value-needed"));
                         break;
                         
                     // For simple text actions, use chat input
@@ -618,7 +631,6 @@ public class InventoryListener implements Listener {
                     case "VELOCITY":
                     case "SEND_TO":
                     case "SENT_TO":
-                    case "GAMEMODE":
                     default:
                         requestChatInput(player, cmdName, InputType.ACTION_CONTENT, actionIdx);
                         break;
@@ -725,7 +737,7 @@ public class InventoryListener implements Listener {
                 
                 plugin.getCommandManager().editAction(cmdName, actionIndex, newAction.trim());
                 plugin.getCommandManager().markDirty(cmdName);
-                player.sendMessage(plugin.getLanguageManager().getMessage("action-type-changed", tag));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-type-changed", tag));
                 finalActionIndex = actionIndex;
             } else {
                 return;
@@ -754,7 +766,7 @@ public class InventoryListener implements Listener {
 
         String cancelWord = plugin.getLanguageManager().getMessage("chat-input-cancel");
         if (input.equalsIgnoreCase(cancelWord) || input.equalsIgnoreCase("cancel")) {
-            player.sendMessage(plugin.getLanguageManager().getMessage("input-cancelled"));
+            player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-cancelled"));
             SchedulerUtil.runForPlayer(plugin, player, () -> {
                 plugin.getGUIManager().openCommandEditMenu(player, request.commandName);
             });
@@ -766,24 +778,24 @@ public class InventoryListener implements Listener {
                 case COMMAND_NAME:
                     String trimmedName = input.trim();
                     if (!trimmedName.matches("[a-zA-Z0-9_]+")) {
-                        player.sendMessage(plugin.getLanguageManager().getMessage("input-invalid-name"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-invalid-name"));
                         plugin.getGUIManager().openCommandEditMenu(player, request.commandName);
                         return;
                     }
                     if (!trimmedName.equalsIgnoreCase(request.commandName)
                             && plugin.getCommandManager().getCustomCommands().containsKey(trimmedName.toLowerCase())) {
-                        player.sendMessage(plugin.getLanguageManager().getMessage("input-command-exists"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-command-exists"));
                         plugin.getGUIManager().openCommandEditMenu(player, request.commandName);
                         return;
                     }
                     String newName = plugin.getCommandManager().updateConfigValue(request.commandName, "name", trimmedName);
-                    player.sendMessage(plugin.getLanguageManager().getMessage("command-name-updated", trimmedName));
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-name-updated", trimmedName));
                     plugin.getGUIManager().openCommandEditMenu(player, newName);
                     return;
 
                 case COMMAND_DESCRIPTION:
                     plugin.getCommandManager().updateConfigValue(request.commandName, "description", input);
-                    player.sendMessage(plugin.getLanguageManager().getMessage("command-description-updated"));
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-description-updated"));
                     break;
 
                 case COMMAND_PERMISSION:
@@ -792,7 +804,7 @@ public class InventoryListener implements Listener {
                         permInput = "";
                     }
                     plugin.getCommandManager().updateConfigValue(request.commandName, "permission", permInput);
-                    player.sendMessage(plugin.getLanguageManager().getMessage("command-permission-updated",
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-permission-updated",
                             permInput.isEmpty() ? plugin.getLanguageManager().getMessage("gui-none") : permInput));
                     break;
 
@@ -801,46 +813,46 @@ public class InventoryListener implements Listener {
                     if (worldInput.equalsIgnoreCase("none") || worldInput.equalsIgnoreCase(plugin.getLanguageManager().getMessage("gui-none"))) {
                         worldInput = "";
                     } else if (Bukkit.getWorld(worldInput) == null) {
-                        player.sendMessage(plugin.getLanguageManager().getMessage("chat-input-invalid-world"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-world"));
                         break;
                     }
                     plugin.getCommandManager().updateConfigValue(request.commandName, "world", worldInput);
-                    player.sendMessage(plugin.getLanguageManager().getMessage("command-world-updated",
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-world-updated",
                             worldInput.isEmpty() ? plugin.getLanguageManager().getMessage("gui-none") : worldInput));
                     break;
 
                 case COMMAND_DISPLAYNAME:
                     plugin.getCommandManager().updateConfigValue(request.commandName, "displayname", input);
-                    player.sendMessage(plugin.getLanguageManager().getMessage("command-displayname-updated", input));
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-displayname-updated", input));
                     break;
 
                 case COMMAND_COOLDOWN:
                     plugin.getCommandManager().updateConfigValue(request.commandName, "cooldown", input);
                     plugin.getCommandManager().markDirty(request.commandName);
-                    player.sendMessage(plugin.getLanguageManager().getMessage("command-cooldown-updated", input));
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-cooldown-updated", input));
                     break;
 
                 case COMMAND_INTERVAL:
                     plugin.getCommandManager().updateConfigValue(request.commandName, "interval", input);
                     plugin.getCommandManager().markDirty(request.commandName);
-                    player.sendMessage(plugin.getLanguageManager().getMessage("command-interval-updated", input));
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-interval-updated", input));
                     break;
 
                 case COMMAND_ALIAS:
                     plugin.getCommandManager().updateConfigValue(request.commandName, "aliases", input);
                     plugin.getCommandManager().markDirty(request.commandName);
-                    player.sendMessage(plugin.getLanguageManager().getMessage("command-alias-updated"));
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-alias-updated"));
                     break;
 
                 case COMMAND_MATERIAL:
                     Material matchedCmdMat = Material.matchMaterial(input.trim().toUpperCase());
                     if (matchedCmdMat == null) {
-                        player.sendMessage(plugin.getLanguageManager().getMessage("chat-input-invalid-material"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-material"));
                         break;
                     }
                     plugin.getCommandManager().updateConfigValue(request.commandName, "material", matchedCmdMat.name());
                     plugin.getCommandManager().markDirty(request.commandName);
-                    player.sendMessage(plugin.getLanguageManager().getMessage("command-material-updated", matchedCmdMat.name()));
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-material-updated", matchedCmdMat.name()));
                     break;
 
                 case ALIAS_NEW:
@@ -849,7 +861,7 @@ public class InventoryListener implements Listener {
                     if (aliasExecNew != null) {
                         aliasExecNew.getAliases().add(input);
                         plugin.getCommandManager().markDirty(request.commandName);
-                        player.sendMessage(plugin.getLanguageManager().getMessage("alias-added"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("alias-added"));
                     }
                     SchedulerUtil.runTaskLater(plugin, () -> {
                         new AliasMenu(plugin).open(player, request.commandName);
@@ -863,7 +875,7 @@ public class InventoryListener implements Listener {
                             && request.actionIndex < aliasExecEdit.getAliases().size()) {
                         aliasExecEdit.getAliases().set(request.actionIndex, input);
                         plugin.getCommandManager().markDirty(request.commandName);
-                        player.sendMessage(plugin.getLanguageManager().getMessage("alias-updated"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("alias-updated"));
                     }
                     SchedulerUtil.runTaskLater(plugin, () -> {
                         new AliasMenu(plugin).open(player, request.commandName);
@@ -891,22 +903,22 @@ public class InventoryListener implements Listener {
 
                     plugin.getCommandManager().editAction(request.commandName, request.actionIndex, newContent);
                     plugin.getCommandManager().markDirty(request.commandName);
-                    player.sendMessage(plugin.getLanguageManager().getMessage("action-updated"));
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                     plugin.getGUIManager().openActionEditMenu(player, request.commandName, request.actionIndex);
                     return;
 
                 case CREATE_COMMAND:
                     if (!input.matches("[a-zA-Z0-9_]+")) {
-                        player.sendMessage(plugin.getLanguageManager().getMessage("input-invalid-name"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-invalid-name"));
                         return;
                     }
                     if (plugin.getCommandManager().createCommand(input)) {
-                        player.sendMessage(plugin.getLanguageManager().getMessage("create-success-msg"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("create-success-msg"));
                         SchedulerUtil.runTask(plugin,
                                 () -> plugin.getGUIManager().openCommandEditMenu(player, input));
                         return;
                     } else {
-                        player.sendMessage(plugin.getLanguageManager().getMessage("input-command-exists"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-command-exists"));
                     }
                     SchedulerUtil.runTask(plugin, () -> plugin.getGUIManager().openMainMenu(player));
                     return;
@@ -950,7 +962,7 @@ public class InventoryListener implements Listener {
                                 + ";" + parts[4];
                         plugin.getCommandManager().editAction(request.commandName, request.actionIndex, newAction);
                         plugin.getCommandManager().markDirty(request.commandName);
-                        player.sendMessage(plugin.getLanguageManager().getMessage("action-updated"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                     }
 
                     // Reopen title menu
@@ -968,30 +980,47 @@ public class InventoryListener implements Listener {
                         String action = tpExec.getActions().get(request.actionIndex);
                         String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
                         String[] parts = content.split(";");
-                        String world = parts.length > 0 ? parts[0].trim() : "world";
-                        String x = parts.length > 1 ? parts[1].trim() : "0";
-                        String y = parts.length > 2 ? parts[2].trim() : "64";
-                        String z = parts.length > 3 ? parts[3].trim() : "0";
-                        String yaw = parts.length > 4 ? parts[4].trim() : null;
-                        String pitch = parts.length > 5 ? parts[5].trim() : null;
+                        String world = parts.length > 0 && !parts[0].trim().isEmpty() ? parts[0].trim() : "world";
+                        String x = parts.length > 1 && !parts[1].trim().isEmpty() ? parts[1].trim() : "0";
+                        String y = parts.length > 2 && !parts[2].trim().isEmpty() ? parts[2].trim() : "64";
+                        String z = parts.length > 3 && !parts[3].trim().isEmpty() ? parts[3].trim() : "0";
+                        String yaw = parts.length > 4 && !parts[4].trim().isEmpty() ? parts[4].trim() : null;
+                        String pitch = parts.length > 5 && !parts[5].trim().isEmpty() ? parts[5].trim() : null;
 
                         boolean validTp = true;
                         if (request.type == InputType.TELEPORT_WORLD) {
                             String trimmedWorld = input.trim();
                             if (Bukkit.getWorld(trimmedWorld) == null) {
-                                player.sendMessage(plugin.getLanguageManager().getMessage("chat-input-invalid-world"));
+                                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-world"));
                                 validTp = false;
                             } else {
                                 world = trimmedWorld;
                             }
                         } else if (request.type == InputType.TELEPORT_COORDS) {
-                            String[] coords = input.trim().split("\\s+");
-                            if (coords.length >= 3) {
-                                x = coords[0];
-                                y = coords[1];
-                                z = coords[2];
-                                if (coords.length >= 4) yaw = coords[3];
-                                if (coords.length >= 5) pitch = coords[4];
+                            String[] coords = input.trim().split("[;\\s]+");
+                            if (coords.length < 3) {
+                                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-number"));
+                                validTp = false;
+                            } else {
+                                try {
+                                    Double.parseDouble(coords[0]);
+                                    Double.parseDouble(coords[1]);
+                                    Double.parseDouble(coords[2]);
+                                    x = coords[0];
+                                    y = coords[1];
+                                    z = coords[2];
+                                    if (coords.length >= 4) {
+                                        Double.parseDouble(coords[3]);
+                                        yaw = coords[3];
+                                    }
+                                    if (coords.length >= 5) {
+                                        Double.parseDouble(coords[4]);
+                                        pitch = coords[4];
+                                    }
+                                } catch (NumberFormatException e) {
+                                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-number"));
+                                    validTp = false;
+                                }
                             }
                         }
 
@@ -1000,7 +1029,7 @@ public class InventoryListener implements Listener {
                                     + (yaw != null ? ";" + yaw + (pitch != null ? ";" + pitch : "") : "");
                             plugin.getCommandManager().editAction(request.commandName, request.actionIndex, newAction);
                             plugin.getCommandManager().markDirty(request.commandName);
-                            player.sendMessage(plugin.getLanguageManager().getMessage("action-updated"));
+                            player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                         }
                     }
                     SchedulerUtil.runTaskLater(plugin, () -> {
@@ -1018,22 +1047,22 @@ public class InventoryListener implements Listener {
                         String action = effExec.getActions().get(request.actionIndex);
                         String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
                         String[] parts = content.split(";");
-                        String type = parts.length > 0 ? parts[0] : "SPEED";
-                        String duration = parts.length > 1 ? parts[1] : "60";
-                        String amplifier = parts.length > 2 ? parts[2] : "1";
+                        String type = parts.length > 0 && !parts[0].trim().isEmpty() ? parts[0].trim() : "SPEED";
+                        String duration = parts.length > 1 && !parts[1].trim().isEmpty() ? parts[1].trim() : "60";
+                        String amplifier = parts.length > 2 && !parts[2].trim().isEmpty() ? parts[2].trim() : "1";
 
                         if (request.type == InputType.EFFECT_TYPE) {
-                            type = input.toUpperCase().replace(" ", "_");
+                            type = input.trim().toUpperCase().replace(" ", "_");
                         } else if (request.type == InputType.EFFECT_DURATION) {
-                            duration = input;
+                            duration = input.trim();
                         } else if (request.type == InputType.EFFECT_AMPLIFIER) {
-                            amplifier = input;
+                            amplifier = input.trim();
                         }
 
                         String newAction = "[EFFECT] " + type + ";" + duration + ";" + amplifier;
                         plugin.getCommandManager().editAction(request.commandName, request.actionIndex, newAction);
                         plugin.getCommandManager().markDirty(request.commandName);
-                        player.sendMessage(plugin.getLanguageManager().getMessage("action-updated"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                     }
                     SchedulerUtil.runTaskLater(plugin, () -> {
                         new EffectMenu(plugin).open(player, request.commandName, request.actionIndex);
@@ -1048,14 +1077,14 @@ public class InventoryListener implements Listener {
                         String action = sndExec.getActions().get(request.actionIndex);
                         String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
                         String[] parts = content.split(";");
-                        String sound = input.toUpperCase().replace(" ", "_");
-                        String volume = parts.length > 1 ? parts[1] : "1.0";
-                        String pitch = parts.length > 2 ? parts[2] : "1.0";
+                        String sound = input.trim().toUpperCase().replace(" ", "_");
+                        String volume = parts.length > 1 && !parts[1].trim().isEmpty() ? parts[1].trim() : "1.0";
+                        String pitch = parts.length > 2 && !parts[2].trim().isEmpty() ? parts[2].trim() : "1.0";
 
                         String newAction = "[SOUND] " + sound + ";" + volume + ";" + pitch;
                         plugin.getCommandManager().editAction(request.commandName, request.actionIndex, newAction);
                         plugin.getCommandManager().markDirty(request.commandName);
-                        player.sendMessage(plugin.getLanguageManager().getMessage("action-updated"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                     }
                     SchedulerUtil.runTaskLater(plugin, () -> {
                         new SoundMenu(plugin).open(player, request.commandName, request.actionIndex);
@@ -1069,7 +1098,7 @@ public class InventoryListener implements Listener {
                             && request.actionIndex < giveMatExec.getActions().size()) {
                         Material matchedGiveMat = Material.matchMaterial(input.trim().toUpperCase());
                         if (matchedGiveMat == null) {
-                            player.sendMessage(plugin.getLanguageManager().getMessage("chat-input-invalid-material"));
+                            player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-material"));
                         } else {
                             String action = giveMatExec.getActions().get(request.actionIndex);
                             String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
@@ -1079,7 +1108,7 @@ public class InventoryListener implements Listener {
                             String newAction = "[GIVE] " + matchedGiveMat.name() + ";" + amount + (customName.isEmpty() ? "" : ";" + customName);
                             plugin.getCommandManager().editAction(request.commandName, request.actionIndex, newAction);
                             plugin.getCommandManager().markDirty(request.commandName);
-                            player.sendMessage(plugin.getLanguageManager().getMessage("action-updated"));
+                            player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                         }
                     }
                     SchedulerUtil.runTaskLater(plugin, () -> {
@@ -1100,7 +1129,7 @@ public class InventoryListener implements Listener {
                         String newAction = "[GIVE] " + material + ";" + amount + ";" + input;
                         plugin.getCommandManager().editAction(request.commandName, request.actionIndex, newAction);
                         plugin.getCommandManager().markDirty(request.commandName);
-                        player.sendMessage(plugin.getLanguageManager().getMessage("action-updated"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                     }
                     SchedulerUtil.runTaskLater(plugin, () -> {
                         new GiveMenu(plugin).open(player, request.commandName, request.actionIndex);
@@ -1136,19 +1165,57 @@ public class InventoryListener implements Listener {
                             }
                         }
 
+                        boolean validParticle = true;
                         if (request.type == InputType.PARTICLE_TYPE) {
-                            type = input.trim().toUpperCase().replace(" ", "_");
+                            org.bukkit.Particle resolved = ParticleAction.resolveParticle(input);
+                            if (resolved == null) {
+                                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-particle"));
+                                validParticle = false;
+                            } else {
+                                type = resolved.name();
+                            }
                         } else if (request.type == InputType.PARTICLE_COUNT) {
-                            amount = input.trim();
+                            try {
+                                int parsedCount = Math.max(1, Integer.parseInt(input.trim()));
+                                amount = String.valueOf(parsedCount);
+                            } catch (NumberFormatException e) {
+                                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-number"));
+                                validParticle = false;
+                            }
                         }
 
-                        String newAction = "[PARTICLE] " + type + ";" + amount + extraOffsets;
-                        plugin.getCommandManager().editAction(request.commandName, request.actionIndex, newAction);
-                        plugin.getCommandManager().markDirty(request.commandName);
-                        player.sendMessage(plugin.getLanguageManager().getMessage("action-updated"));
+                        if (validParticle) {
+                            String newAction = "[PARTICLE] " + type + ";" + amount + extraOffsets;
+                            plugin.getCommandManager().editAction(request.commandName, request.actionIndex, newAction);
+                            plugin.getCommandManager().markDirty(request.commandName);
+                            player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
+                        }
                     }
                     SchedulerUtil.runTaskLater(plugin, () -> {
                         new ParticleMenu(plugin).open(player, request.commandName, request.actionIndex);
+                    }, 1L);
+                    return;
+
+                case GAMEMODE_PLAYER:
+                    CustomCommandExecutor gmExec = plugin.getCommandManager().getCustomCommands()
+                            .get(request.commandName.toLowerCase());
+                    if (gmExec != null && request.actionIndex >= 0
+                            && request.actionIndex < gmExec.getActions().size()) {
+                        String action = gmExec.getActions().get(request.actionIndex);
+                        String[] parsedGm = GamemodeMenu.parseGamemode(action);
+                        String mode = parsedGm[0];
+                        String target = input.trim();
+                        if (target.equalsIgnoreCase("none") || target.equalsIgnoreCase("self")
+                                || target.equalsIgnoreCase(plugin.getLanguageManager().getMessage("gui-none"))) {
+                            target = "";
+                        }
+                        String newAction = "[GAMEMODE] " + mode + (target.isEmpty() ? "" : " " + target);
+                        plugin.getCommandManager().editAction(request.commandName, request.actionIndex, newAction);
+                        plugin.getCommandManager().markDirty(request.commandName);
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
+                    }
+                    SchedulerUtil.runTaskLater(plugin, () -> {
+                        new GamemodeMenu(plugin).open(player, request.commandName, request.actionIndex);
                     }, 1L);
                     return;
 
@@ -1198,19 +1265,26 @@ public class InventoryListener implements Listener {
         // Type-specific prompt
         switch (type) {
             case COMMAND_WORLD:
-                player.sendMessage(plugin.getLanguageManager().getMessage("chat-input-world"));
+            case TELEPORT_WORLD:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-world"));
+                break;
+            case TELEPORT_COORDS:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-teleport-coords"));
                 break;
             case COMMAND_DISPLAYNAME:
             case GIVE_DISPLAYNAME:
-                player.sendMessage(plugin.getLanguageManager().getMessage("chat-input-displayname"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-displayname"));
                 break;
             case COMMAND_MATERIAL:
             case GIVE_MATERIAL:
-                player.sendMessage(plugin.getLanguageManager().getMessage("chat-input-material"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-material"));
+                break;
+            case GAMEMODE_PLAYER:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-gamemode-player"));
                 break;
             default:
-                player.sendMessage(plugin.getLanguageManager().getMessage("input-wait"));
-                player.sendMessage(plugin.getLanguageManager().getMessage("input-instructions"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-wait"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-instructions"));
                 break;
         }
 
@@ -1262,15 +1336,17 @@ public class InventoryListener implements Listener {
             return;
         }
 
-        // Prevent taking items out using Hotbar keys, Drop, shift-click, etc.
+        // Prevent taking/stacking/merging items out using Hotbar keys, Drop, Shift-Click, Double-Click Collect, etc.
         org.bukkit.event.inventory.InventoryAction action = event.getAction();
         if (action == org.bukkit.event.inventory.InventoryAction.MOVE_TO_OTHER_INVENTORY || 
             action == org.bukkit.event.inventory.InventoryAction.HOTBAR_SWAP || 
             action == org.bukkit.event.inventory.InventoryAction.HOTBAR_MOVE_AND_READD ||
+            action == org.bukkit.event.inventory.InventoryAction.COLLECT_TO_CURSOR ||
             action == org.bukkit.event.inventory.InventoryAction.DROP_ALL_SLOT ||
             action == org.bukkit.event.inventory.InventoryAction.DROP_ONE_SLOT ||
             action == org.bukkit.event.inventory.InventoryAction.DROP_ALL_CURSOR ||
-            action == org.bukkit.event.inventory.InventoryAction.DROP_ONE_CURSOR) {
+            action == org.bukkit.event.inventory.InventoryAction.DROP_ONE_CURSOR ||
+            action == org.bukkit.event.inventory.InventoryAction.CLONE_STACK) {
             event.setCancelled(true);
             return;
         }
@@ -1283,7 +1359,7 @@ public class InventoryListener implements Listener {
             if (cursor != null && cursor.getType() != Material.AIR) {
                 event.getView().setCursor(null); // Delete item using non-deprecated method
                 player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_LAVA_EXTINGUISH, 1, 1);
-                player.sendMessage(plugin.getLanguageManager().getMessage("action-deleted"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-deleted"));
             }
             return;
         }
@@ -1291,9 +1367,7 @@ public class InventoryListener implements Listener {
         // Handle Previous Page (Slot 47) & Next Page (Slot 51)
         if ((slot == 47 || slot == 51) && clicked != null && clicked.getType() == Material.ARROW) {
             event.setCancelled(true);
-            if (event.getCursor() != null && event.getCursor().getType() != Material.AIR) {
-                event.getView().setCursor(null);
-            }
+            returnCursorToEmptySlot(player, event.getView());
             saveReorderedActions(player, event.getView().getTopInventory(), cmdName, page);
             int targetPage = slot == 47 ? Math.max(0, page - 1) : page + 1;
             scheduleTransition(player, () -> {
@@ -1305,10 +1379,7 @@ public class InventoryListener implements Listener {
         // 2. Handle Back Button (Slot 45) -> CommandEditMenu
         if (slot == 45) {
             event.setCancelled(true);
-            // Clear cursor if user is holding an item while clicking back
-            if (event.getCursor() != null && event.getCursor().getType() != Material.AIR) {
-                event.getView().setCursor(null);
-            }
+            returnCursorToEmptySlot(player, event.getView());
             saveReorderedActions(player, event.getView().getTopInventory(), cmdName, page);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openCommandEditMenu(player, cmdName);
@@ -1319,9 +1390,7 @@ public class InventoryListener implements Listener {
         // Handle Hopper (Slot 53) -> ActionsMenu
         if (slot == 53) {
             event.setCancelled(true);
-            if (event.getCursor() != null && event.getCursor().getType() != Material.AIR) {
-                event.getView().setCursor(null);
-            }
+            returnCursorToEmptySlot(player, event.getView());
             saveReorderedActions(player, event.getView().getTopInventory(), cmdName, page);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionsMenu(player, cmdName);
@@ -1335,11 +1404,29 @@ public class InventoryListener implements Listener {
             return;
         }
 
-        // 5. Update 'action_index' in lore/PDC if necessary?
-        // Actually we don't need to update index on every move.
-        // We only care about the final order when saving.
-        // So allow default behavior for slots 0-35
+        // 4. On action slots (0-35), only allow clean single-item pickup/place/swap
+        if (action != org.bukkit.event.inventory.InventoryAction.PICKUP_ALL &&
+            action != org.bukkit.event.inventory.InventoryAction.PLACE_ALL &&
+            action != org.bukkit.event.inventory.InventoryAction.SWAP_WITH_CURSOR) {
+            event.setCancelled(true);
+            return;
+        }
+
         event.setCancelled(false);
+    }
+
+    private void returnCursorToEmptySlot(Player player, org.bukkit.inventory.InventoryView view) {
+        ItemStack cursor = view.getCursor();
+        if (cursor != null && cursor.getType() != Material.AIR) {
+            org.bukkit.inventory.Inventory topInv = view.getTopInventory();
+            for (int i = 0; i < 36; i++) {
+                if (topInv.getItem(i) == null || topInv.getItem(i).getType() == Material.AIR) {
+                    topInv.setItem(i, cursor);
+                    break;
+                }
+            }
+            view.setCursor(null);
+        }
     }
 
     private void handleNumericActionMenu(InventoryClickEvent event, Player player, ItemStack clicked, String cmdName,
@@ -1350,8 +1437,22 @@ public class InventoryListener implements Listener {
 
         // Back button
         if (clicked.getType() == Material.ARROW) {
+            ItemStack centerItem = event.getView().getTopInventory().getItem(13);
+            String actionType = "";
+            if (centerItem != null && centerItem.getItemMeta() != null) {
+                String tag = centerItem.getItemMeta().getPersistentDataContainer()
+                        .get(new NamespacedKey(plugin, "action_type_tag"), PersistentDataType.STRING);
+                if (tag != null) actionType = tag;
+            }
+            final String backTarget = actionType;
             scheduleTransition(player, () -> {
-                plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex);
+                if ("GIVE_AMOUNT".equals(backTarget)) {
+                    new GiveMenu(plugin).open(player, cmdName, actionIndex);
+                } else if (backTarget.startsWith("SOUND_")) {
+                    new SoundMenu(plugin).open(player, cmdName, actionIndex);
+                } else {
+                    plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex);
+                }
             });
             return;
         }
@@ -1374,36 +1475,34 @@ public class InventoryListener implements Listener {
                     if (exec != null && actionIndex >= 0 && actionIndex < exec.getActions().size()) {
                         String action = exec.getActions().get(actionIndex);
                         String newAction;
+                        String formattedVal = NumericActionMenu.formatNumericValue(actionType, value);
 
                         if (actionType.equals("GIVE_AMOUNT")) {
                             String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
                             String[] parts = content.split(";");
-                            String material = parts.length > 0 ? parts[0] : "DIAMOND";
+                            String material = parts.length > 0 && !parts[0].trim().isEmpty() ? parts[0].trim() : "DIAMOND";
                             String customName = parts.length > 2 ? parts[2] : "";
-                            newAction = "[GIVE] " + material + ";" + (int) value + ";" + customName;
+                            newAction = "[GIVE] " + material + ";" + (int) value + (customName.isEmpty() ? "" : ";" + customName);
                         } else if (actionType.equals("SOUND_VOLUME")) {
                             String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
                             String[] parts = content.split(";");
-                            String sound = parts.length > 0 ? parts[0] : "BLOCK_NOTE_BLOCK_PLING";
-                            String pitch = parts.length > 2 ? parts[2] : "1.0";
-                            newAction = "[SOUND] " + sound + ";" + value + ";" + pitch;
+                            String sound = parts.length > 0 && !parts[0].trim().isEmpty() ? parts[0].trim() : "BLOCK_NOTE_BLOCK_PLING";
+                            String pitch = parts.length > 2 && !parts[2].trim().isEmpty() ? parts[2].trim() : "1.0";
+                            newAction = "[SOUND] " + sound + ";" + formattedVal + ";" + pitch;
                         } else if (actionType.equals("SOUND_PITCH")) {
                             String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
                             String[] parts = content.split(";");
-                            String sound = parts.length > 0 ? parts[0] : "BLOCK_NOTE_BLOCK_PLING";
-                            String volume = parts.length > 1 ? parts[1] : "1.0";
-                            newAction = "[SOUND] " + sound + ";" + volume + ";" + value;
+                            String sound = parts.length > 0 && !parts[0].trim().isEmpty() ? parts[0].trim() : "BLOCK_NOTE_BLOCK_PLING";
+                            String volume = parts.length > 1 && !parts[1].trim().isEmpty() ? parts[1].trim() : "1.0";
+                            newAction = "[SOUND] " + sound + ";" + volume + ";" + formattedVal;
                         } else {
-                            boolean isDecimal = actionType.equals("HEAL") || actionType.equals("FEED") || 
-                                              actionType.equals("IF_CHANCE") || actionType.equals("IF_MONEY") ||
-                                              actionType.startsWith("SOUND_");
                             String negPrefix = action.trim().startsWith("!") ? "!" : "";
-                            newAction = negPrefix + "[" + actionType + "] " + (isDecimal ? value : (int) value);
+                            newAction = negPrefix + "[" + actionType + "] " + formattedVal;
                         }
 
                         plugin.getCommandManager().editAction(cmdName, actionIndex, newAction);
                         plugin.getCommandManager().markDirty(cmdName);
-                        player.sendMessage(plugin.getLanguageManager().getMessage("action-updated"));
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                     }
 
                     scheduleTransition(player, () -> {
@@ -1427,22 +1526,26 @@ public class InventoryListener implements Listener {
                 ItemMeta meta = centerItem.getItemMeta();
                 String actionType = meta.getPersistentDataContainer().get(new NamespacedKey(plugin, "action_type_tag"),
                         PersistentDataType.STRING);
+                double resetVal = "SOUND_PITCH".equals(actionType) ? 1.0 : 0.0;
                 meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "numeric_value"),
-                        PersistentDataType.DOUBLE, 0.0);
-                com.fabian.xcommands.utils.CompatibilityUtils.setDisplayName(meta, "&e" + actionType + ": &f0");
+                        PersistentDataType.DOUBLE, resetVal);
+                com.fabian.xcommands.utils.CompatibilityUtils.setDisplayName(meta,
+                        "&e" + actionType + ": &f" + NumericActionMenu.formatNumericValue(actionType, resetVal));
                 centerItem.setItemMeta(meta);
                 event.getView().getTopInventory().setItem(13, centerItem);
-                player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 1, 1);
+                playNumericFeedback(player, cmdName, actionIndex, actionType, resetVal, 1.0f);
             }
             return;
         }
 
-        // Add buttons (LIME_WOOL)
-        if (clicked.getType() == Material.LIME_WOOL) {
-            String displayName = com.fabian.xcommands.utils.ColorUtils.stripColor(com.fabian.xcommands.utils.CompatibilityUtils.getDisplayName(clicked.getItemMeta()));
-            if (displayName.startsWith("+")) {
+        // Add buttons (LIME_WOOL) & Subtract buttons (RED_WOOL)
+        if (clicked.getType() == Material.LIME_WOOL || clicked.getType() == Material.RED_WOOL) {
+            boolean isAdd = clicked.getType() == Material.LIME_WOOL;
+            String displayName = com.fabian.xcommands.utils.ColorUtils.stripColor(
+                    com.fabian.xcommands.utils.CompatibilityUtils.getDisplayName(clicked.getItemMeta()));
+            if ((isAdd && displayName.startsWith("+")) || (!isAdd && displayName.startsWith("-"))) {
                 try {
-                    int addValue = Integer.parseInt(displayName.substring(1));
+                    double delta = Double.parseDouble(displayName.substring(1));
                     ItemStack centerItem = event.getView().getTopInventory().getItem(13);
                     if (centerItem != null && centerItem.getItemMeta() != null) {
                         ItemMeta meta = centerItem.getItemMeta();
@@ -1450,61 +1553,52 @@ public class InventoryListener implements Listener {
                                 .get(new NamespacedKey(plugin, "numeric_value"), PersistentDataType.DOUBLE);
                         String actionType = meta.getPersistentDataContainer()
                                 .get(new NamespacedKey(plugin, "action_type_tag"), PersistentDataType.STRING);
-                        double newValue = currentValue + addValue;
-                        meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "numeric_value"),
-                                PersistentDataType.DOUBLE, newValue);
-                        boolean isDecimal = actionType.startsWith("SOUND_") || actionType.equals("HEAL")
-                                || actionType.equals("FEED") || actionType.equals("IF_CHANCE")
-                                || actionType.equals("IF_MONEY");
-                        String displayValue = isDecimal
-                                ? String.format("%.1f", newValue)
-                                : String.valueOf((int) newValue);
-                        com.fabian.xcommands.utils.CompatibilityUtils.setDisplayName(meta, "&e" + actionType + ": &f" + displayValue);
-                        centerItem.setItemMeta(meta);
-                        event.getView().getTopInventory().setItem(13, centerItem);
-                        player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 1, 1);
-                    }
-                } catch (NumberFormatException ignored) {
-                }
-            }
-            return;
-        }
+                        double newValue = isAdd ? (currentValue + delta) : (currentValue - delta);
+                        newValue = Math.round(newValue * 100.0) / 100.0;
 
-        // Subtract buttons (RED_WOOL)
-        if (clicked.getType() == Material.RED_WOOL) {
-            String displayName = com.fabian.xcommands.utils.ColorUtils.stripColor(com.fabian.xcommands.utils.CompatibilityUtils.getDisplayName(clicked.getItemMeta()));
-            if (displayName.startsWith("-")) {
-                try {
-                    int subValue = Integer.parseInt(displayName.substring(1));
-                    ItemStack centerItem = event.getView().getTopInventory().getItem(13);
-                    if (centerItem != null && centerItem.getItemMeta() != null) {
-                        ItemMeta meta = centerItem.getItemMeta();
-                        double currentValue = meta.getPersistentDataContainer()
-                                .get(new NamespacedKey(plugin, "numeric_value"), PersistentDataType.DOUBLE);
-                        String actionType = meta.getPersistentDataContainer()
-                                .get(new NamespacedKey(plugin, "action_type_tag"), PersistentDataType.STRING);
-                        double newValue = currentValue - subValue;
-                        // DELAY cannot go below 0
-                        if ("DELAY".equals(actionType)) {
+                        if ("DELAY".equals(actionType) || "GIVE_AMOUNT".equals(actionType)) {
                             newValue = Math.max(0, newValue);
+                        } else if ("SOUND_VOLUME".equals(actionType)) {
+                            newValue = Math.max(0.0, Math.min(10.0, newValue));
+                        } else if ("SOUND_PITCH".equals(actionType)) {
+                            newValue = Math.max(0.1, Math.min(2.0, newValue));
                         }
+
                         meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "numeric_value"),
                                 PersistentDataType.DOUBLE, newValue);
-                        boolean isDecimal = actionType.startsWith("SOUND_") || actionType.equals("HEAL")
-                                || actionType.equals("FEED") || actionType.equals("IF_CHANCE")
-                                || actionType.equals("IF_MONEY");
-                        String displayValue = isDecimal
-                                ? String.format("%.1f", newValue)
-                                : String.valueOf((int) newValue);
+                        String displayValue = NumericActionMenu.formatNumericValue(actionType, newValue);
                         com.fabian.xcommands.utils.CompatibilityUtils.setDisplayName(meta, "&e" + actionType + ": &f" + displayValue);
                         centerItem.setItemMeta(meta);
                         event.getView().getTopInventory().setItem(13, centerItem);
-                        player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 1, 0.8f);
+                        playNumericFeedback(player, cmdName, actionIndex, actionType, newValue, isAdd ? 1.0f : 0.8f);
                     }
                 } catch (NumberFormatException ignored) {
                 }
             }
             return;
+        }
+    }
+
+    private void playNumericFeedback(Player player, String cmdName, int actionIndex, String actionType,
+            double newValue, float defaultPitch) {
+        if ("SOUND_VOLUME".equals(actionType) || "SOUND_PITCH".equals(actionType)) {
+            CustomCommandExecutor exec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
+            String sound = "BLOCK_NOTE_BLOCK_PLING";
+            float vol = 1.0f;
+            float pitch = 1.0f;
+            if (exec != null && actionIndex >= 0 && actionIndex < exec.getActions().size()) {
+                String act = exec.getActions().get(actionIndex);
+                String content = act.contains("]") ? act.substring(act.indexOf("]") + 1).trim() : "";
+                String[] parts = content.split(";");
+                if (parts.length > 0 && !parts[0].trim().isEmpty()) sound = parts[0].trim();
+                try { if (parts.length > 1) vol = Float.parseFloat(parts[1].trim()); } catch (NumberFormatException ignored) {}
+                try { if (parts.length > 2) pitch = Float.parseFloat(parts[2].trim()); } catch (NumberFormatException ignored) {}
+            }
+            if ("SOUND_VOLUME".equals(actionType)) vol = (float) newValue;
+            if ("SOUND_PITCH".equals(actionType)) pitch = (float) newValue;
+            SoundUtils.playSound(player, sound, Math.max(0f, Math.min(10f, vol)), Math.max(0.1f, Math.min(2f, pitch)));
+        } else {
+            player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 1, defaultPitch);
         }
     }
 
@@ -1543,7 +1637,7 @@ public class InventoryListener implements Listener {
                     // Delete with transition to avoid close warning
                     executor.getAliases().remove(i);
                     plugin.getCommandManager().markDirty(cmdName);
-                    player.sendMessage(plugin.getLanguageManager().getMessage("alias-deleted"));
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("alias-deleted"));
                     scheduleTransition(player, () -> new AliasMenu(plugin).open(player, cmdName));
                 } else if (event.isRightClick()) {
                     // Edit
@@ -1651,13 +1745,13 @@ public class InventoryListener implements Listener {
         if (!newActions.equals(oldActions)) {
             plugin.getCommandManager().saveActions(cmdName, newActions);
             plugin.getCommandManager().markDirty(cmdName);
-            player.sendMessage(plugin.getLanguageManager().getMessage("actions-reordered"));
+            player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("actions-reordered"));
         }
     }
 
     private boolean hasPermission(Player player, String permission) {
         if (!player.isOp() && !player.hasPermission(permission)) {
-            player.sendMessage(plugin.getLanguageManager().getMessage("no-permission"));
+            player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("no-permission"));
             return false;
         }
         return true;
@@ -1672,7 +1766,8 @@ public class InventoryListener implements Listener {
         TELEPORT_WORLD, TELEPORT_COORDS,
         EFFECT_TYPE, EFFECT_DURATION, EFFECT_AMPLIFIER,
         PARTICLE_TYPE, PARTICLE_COORDS, PARTICLE_COUNT,
-        SOUND_TYPE, GIVE_MATERIAL, GIVE_DISPLAYNAME
+        SOUND_TYPE, GIVE_MATERIAL, GIVE_DISPLAYNAME,
+        GAMEMODE_PLAYER
     }
 
     private void handleTeleportMenu(InventoryClickEvent event, Player player, ItemStack clicked, String cmdName, int actionIndex) {
@@ -1693,13 +1788,22 @@ public class InventoryListener implements Listener {
             String newAction = "[TELEPORT] " + world + ";" + x + ";" + y + ";" + z + ";" + yaw + ";" + pitch;
             plugin.getCommandManager().editAction(cmdName, actionIndex, newAction);
             plugin.getCommandManager().markDirty(cmdName);
-            player.sendMessage(plugin.getLanguageManager().getMessage("action-updated"));
+            player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
             scheduleTransition(player, () -> new TeleportMenu(plugin).open(player, cmdName, actionIndex));
         } else if (slot == 13) {
             requestChatInput(player, cmdName, InputType.TELEPORT_COORDS, actionIndex);
         } else if (slot == 15) {
             requestChatInput(player, cmdName, InputType.TELEPORT_WORLD, actionIndex);
         } else if (slot == 26) {
+            CustomCommandExecutor exec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
+            if (exec != null && actionIndex >= 0 && actionIndex < exec.getActions().size()) {
+                String action = exec.getActions().get(actionIndex);
+                String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
+                if (content.isEmpty()) {
+                    plugin.getCommandManager().editAction(cmdName, actionIndex, "[TELEPORT] world;0;64;0;0;0");
+                    plugin.getCommandManager().markDirty(cmdName);
+                }
+            }
             scheduleTransition(player, () -> plugin.getGUIManager().openActionsMenu(player, cmdName));
         } else if (slot == 18) {
             scheduleTransition(player, () -> plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex));
@@ -1736,6 +1840,15 @@ public class InventoryListener implements Listener {
         } else if (slot == 15) {
             requestChatInput(player, cmdName, InputType.PARTICLE_COUNT, actionIndex);
         } else if (slot == 26) {
+            CustomCommandExecutor exec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
+            if (exec != null && actionIndex >= 0 && actionIndex < exec.getActions().size()) {
+                String action = exec.getActions().get(actionIndex);
+                String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
+                if (content.isEmpty()) {
+                    plugin.getCommandManager().editAction(cmdName, actionIndex, "[PARTICLE] FLAME;10");
+                    plugin.getCommandManager().markDirty(cmdName);
+                }
+            }
             scheduleTransition(player, () -> plugin.getGUIManager().openActionsMenu(player, cmdName));
         } else if (slot == 18) {
             scheduleTransition(player, () -> plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex));
@@ -1753,7 +1866,8 @@ public class InventoryListener implements Listener {
         if (exec == null || actionIndex < 0 || actionIndex >= exec.getActions().size()) return;
 
         String action = exec.getActions().get(actionIndex);
-        String[] parts = action.substring(action.indexOf("]") + 1).trim().split(";");
+        String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
+        String[] parts = content.isEmpty() ? new String[0] : content.split(";");
         
         double tmpVol = 1.0;
         double tmpPitch = 1.0;
@@ -1773,6 +1887,10 @@ public class InventoryListener implements Listener {
                 new NumericActionMenu(plugin).open(player, cmdName, actionIndex, "SOUND_PITCH", pitch);
             });
         } else if (slot == 26) { // Confirm
+            if (content.isEmpty()) {
+                plugin.getCommandManager().editAction(cmdName, actionIndex, "[SOUND] BLOCK_NOTE_BLOCK_PLING;1.0;1.0");
+                plugin.getCommandManager().markDirty(cmdName);
+            }
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionsMenu(player, cmdName);
             });
@@ -1780,6 +1898,62 @@ public class InventoryListener implements Listener {
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex);
             });
+        }
+    }
+
+    private void handleGamemodeMenu(InventoryClickEvent event, Player player, ItemStack clicked, String cmdName, int actionIndex) {
+        if (event.getClickedInventory() != event.getView().getTopInventory()) return;
+        event.setCancelled(true);
+        if (clicked == null || !clicked.hasItemMeta()) return;
+        int slot = event.getSlot();
+
+        CustomCommandExecutor exec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
+        if (exec == null || actionIndex < 0 || actionIndex >= exec.getActions().size()) return;
+
+        String action = exec.getActions().get(actionIndex);
+        String[] parsed = GamemodeMenu.parseGamemode(action);
+        String currentMode = parsed[0];
+        String targetPlayer = parsed[1];
+
+        String selectedMode = null;
+        if (slot == 10) selectedMode = "SURVIVAL";
+        else if (slot == 11) selectedMode = "CREATIVE";
+        else if (slot == 12) selectedMode = "ADVENTURE";
+        else if (slot == 13) selectedMode = "SPECTATOR";
+
+        if (selectedMode != null) {
+            String newAction = "[GAMEMODE] " + selectedMode + (targetPlayer.isEmpty() ? "" : " " + targetPlayer);
+            plugin.getCommandManager().editAction(cmdName, actionIndex, newAction);
+            plugin.getCommandManager().markDirty(cmdName);
+            player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 1, 1);
+            player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
+            scheduleTransition(player, () -> new GamemodeMenu(plugin).open(player, cmdName, actionIndex));
+            return;
+        }
+
+        if (slot == 16) {
+            if (event.isRightClick()) {
+                String newAction = "[GAMEMODE] " + currentMode;
+                plugin.getCommandManager().editAction(cmdName, actionIndex, newAction);
+                plugin.getCommandManager().markDirty(cmdName);
+                player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 1, 1);
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
+                scheduleTransition(player, () -> new GamemodeMenu(plugin).open(player, cmdName, actionIndex));
+            } else {
+                requestChatInput(player, cmdName, InputType.GAMEMODE_PLAYER, actionIndex);
+            }
+            return;
+        }
+
+        if (slot == 26) {
+            String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
+            if (content.isEmpty()) {
+                plugin.getCommandManager().editAction(cmdName, actionIndex, "[GAMEMODE] SURVIVAL");
+                plugin.getCommandManager().markDirty(cmdName);
+            }
+            scheduleTransition(player, () -> plugin.getGUIManager().openActionsMenu(player, cmdName));
+        } else if (slot == 18) {
+            scheduleTransition(player, () -> plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex));
         }
     }
 
@@ -1852,7 +2026,7 @@ public class InventoryListener implements Listener {
             if (chatInputs.remove(uuid) != null) {
                 Player p = Bukkit.getPlayer(uuid);
                 if (p != null && p.isOnline()) {
-                    p.sendMessage(plugin.getLanguageManager().getMessage("chat-input-timeout"));
+                    p.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-timeout"));
                 }
             }
         }, INPUT_TIMEOUT_TICKS);

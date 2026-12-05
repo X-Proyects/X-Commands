@@ -141,6 +141,10 @@ chat-input-cancel: "cancel"
 chat-input-timeout: "&cTempo limite esgotado."
 chat-input-invalid-material: "&cNome do material inválido!"
 chat-input-invalid-world: "&cMundo não encontrado!"
+chat-input-invalid-number: "&cFormato de número inválido!"
+chat-input-invalid-particle: "&cNome de partícula inválido!"
+chat-input-teleport-coords: "&eDigite as coordenadas no chat: &f<x> <y> <z> [yaw] [pitch] &e(ou 'cancel'):"
+chat-input-gamemode-player: "&eDigite o jogador alvo ou placeholder (ex: {arg0} ou 'none' para si mesmo, ou 'cancel'):"
 
 
 # ============================================
@@ -241,10 +245,14 @@ gui-main-sort-material: "Tipo de Material"
 gui-main-sort-actions: "Quantidade de Ações"
 gui-main-sort-newest: "Mais Recentes"
 gui-main-sort-registered: "Estado (Registrados)"
-gui-main-sort-active: "&a▶ {0}"
-gui-main-sort-inactive: "&7  {0}"
+gui-main-sort-active: "&a● {0}"
+gui-main-sort-inactive: "&7○ {0}"
 gui-main-sort-click-left: "&eClique Esquerdo: &7Próxima ordem"
 gui-main-sort-click-right: "&eClique Direito: &7Ordem anterior"
+gui-main-lore-status: "&7Estado: {0}"
+gui-main-lore-actions: "&7Ações: &f{0}"
+gui-main-lore-permission: "&7Permissão: &f{0}"
+gui-main-lore-cooldown: "&7Cooldown: &f{0}s"
 
 
 # ============================================
@@ -433,7 +441,7 @@ gui-teleport-menu-title: "&8Ação de Teleporte: &3{0}"
 gui-teleport-current: "&eLocalização Atual"
 gui-teleport-current-lore: "&7Clique para usar sua posição"
 gui-teleport-coords: "&eCoordenadas Manuais"
-gui-teleport-coords-lore: "&7X: &f{0}|&7Y: &f{1}|&7Z: &f{2}| |&bClique para mudar"
+gui-teleport-coords-lore: "&7X: &f{0}|&7Y: &f{1}|&7Z: &f{2}|&7Yaw: &f{3}|&7Pitch: &f{4}| |&bClique para mudar"
 gui-teleport-world: "&eMundo"
 gui-teleport-world-lore: "&7Atual: &f{0}| |&bClique para mudar"
 
@@ -471,6 +479,7 @@ gui-particle-type: "&eTipo de Partícula"
 gui-particle-type-lore: "&7Atual: &f{0}| |&bClique para mudar"
 gui-particle-amount: "&eQuantidade"
 gui-particle-amount-lore: "&7Atual: &f{0}| |&bClique para mudar"
+gui-particle-offsets: "&7Offsets: &f{0}"
 
 
 # ============================================
@@ -483,6 +492,21 @@ gui-sound-volume: "&eAlterar Volume"
 gui-sound-volume-lore: "&7Atual: &f{0}| |&bClique para alterar"
 gui-sound-pitch: "&eAlterar Tom (Pitch)"
 gui-sound-pitch-lore: "&7Atual: &f{0}| |&bClique para alterar"
+
+
+# ============================================
+# GUI - GAMEMODE ACTION MENU
+# ============================================
+gui-gamemode-menu-title: "&8Modo de Jogo: &3/{0}"
+gui-gamemode-survival: "&aSobrevivência"
+gui-gamemode-creative: "&bCriativo"
+gui-gamemode-adventure: "&eAventura"
+gui-gamemode-spectator: "&7Espectador"
+gui-gamemode-player: "&eJogador Alvo"
+gui-gamemode-player-lore: "&7Atual: &f{0}| |&bClique Esquerdo para alterar|&cClique Direito para si mesmo"
+gui-gamemode-self: "Executor"
+gui-gamemode-selected: "&a● Selecionado"
+gui-gamemode-select: "&7○ Clique para selecionar"
 
 
 # ============================================

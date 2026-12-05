@@ -17,7 +17,7 @@ public class UpdateCommand {
 
     public boolean execute(CommandSender sender, String[] args) {
         if (!sender.hasPermission("xcommands.admin.update")) {
-            com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessage("no-permission"));
+            com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("no-permission"));
             return true;
         }
 
@@ -27,7 +27,7 @@ public class UpdateCommand {
             plugin.setUpdateChecker(checker);
         }
 
-        com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessage("update-checking"));
+        com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("update-checking"));
         checker.checkForUpdates(sender);
 
         return true;

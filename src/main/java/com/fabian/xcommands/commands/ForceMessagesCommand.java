@@ -31,16 +31,16 @@ public class ForceMessagesCommand {
         LanguageManager langManager = plugin.getLanguageManager();
 
         if (!sender.hasPermission("xcommands.admin.forcemessages")) {
-            CompatibilityUtils.sendMessage(sender, langManager.getMessage("no-permission"));
+            CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("no-permission"));
             return true;
         }
 
         // /xc forcemessages  ->  show current language + usage
         if (args.length == 1) {
             String current = langManager.getCurrentLanguage();
-            CompatibilityUtils.sendMessage(sender, langManager.getMessage("force-messages-current", current));
-            CompatibilityUtils.sendMessage(sender, langManager.getMessage("language-list", String.join(", ", langManager.getAvailableLanguages())));
-            CompatibilityUtils.sendMessage(sender, langManager.getMessage("force-messages-usage"));
+            CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("force-messages-current", current));
+            CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("language-list", String.join(", ", langManager.getAvailableLanguages())));
+            CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("force-messages-usage"));
             return true;
         }
 
@@ -48,7 +48,7 @@ public class ForceMessagesCommand {
 
         // /xc forcemessages <mode> (no target) -> show usage
         if (args.length == 2) {
-            CompatibilityUtils.sendMessage(sender, langManager.getMessage("force-messages-usage"));
+            CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("force-messages-usage"));
             return true;
         }
 
@@ -59,17 +59,17 @@ public class ForceMessagesCommand {
         if (mode.equals("new")) {
             if (target.equals("all")) {
                 int count = langManager.forceResetAllMessages();
-                CompatibilityUtils.sendMessage(sender, langManager.getMessage("force-messages-reset-all", String.valueOf(count)));
+                CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("force-messages-reset-all", String.valueOf(count)));
             } else {
                 if (!available.contains(target)) {
-                    CompatibilityUtils.sendMessage(sender, langManager.getMessage("language-not-found", String.join(", ", available)));
+                    CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("language-not-found", String.join(", ", available)));
                     return true;
                 }
                 boolean updated = langManager.forceResetMessages(target);
                 if (updated) {
-                    CompatibilityUtils.sendMessage(sender, langManager.getMessage("force-messages-reset-success", target));
+                    CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("force-messages-reset-success", target));
                 } else {
-                    CompatibilityUtils.sendMessage(sender, langManager.getMessage("force-messages-reset-no-active", target));
+                    CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("force-messages-reset-no-active", target));
                 }
             }
             return true;
@@ -79,25 +79,25 @@ public class ForceMessagesCommand {
         if (mode.equals("keep")) {
             if (target.equals("all")) {
                 int count = langManager.forceReloadAllMessages();
-                CompatibilityUtils.sendMessage(sender, langManager.getMessage("force-messages-all", String.valueOf(count)));
+                CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("force-messages-all", String.valueOf(count)));
             } else {
                 if (!available.contains(target)) {
-                    CompatibilityUtils.sendMessage(sender, langManager.getMessage("language-not-found", String.join(", ", available)));
+                    CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("language-not-found", String.join(", ", available)));
                     return true;
                 }
                 boolean updated = langManager.forceReloadMessages(target);
                 if (updated) {
-                    CompatibilityUtils.sendMessage(sender, langManager.getMessage("force-messages-success", target));
+                    CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("force-messages-success", target));
                 } else {
-                    CompatibilityUtils.sendMessage(sender, langManager.getMessage("force-messages-no-changes", target));
+                    CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("force-messages-no-changes", target));
                 }
             }
             return true;
         }
 
         // Invalid mode
-        CompatibilityUtils.sendMessage(sender, langManager.getMessage("force-messages-invalid-mode"));
-        CompatibilityUtils.sendMessage(sender, langManager.getMessage("force-messages-usage"));
+        CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("force-messages-invalid-mode"));
+        CompatibilityUtils.sendMessage(sender, langManager.getMessageWithPrefix("force-messages-usage"));
         return true;
     }
 }

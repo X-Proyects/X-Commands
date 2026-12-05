@@ -162,6 +162,17 @@ public class MainMenu extends BaseMenu {
             List<String> lore = new ArrayList<>();
             lore.add("§7" + executor.getDescription());
             lore.add("");
+            String statusText = executor.isRegistered()
+                    ? lang.getMessage("gui-edit-reg-on")
+                    : lang.getMessage("gui-edit-reg-off");
+            String permText = (executor.getPermission() == null || executor.getPermission().isEmpty())
+                    ? lang.getMessage("gui-none")
+                    : executor.getPermission();
+            lore.add(lang.getMessage("gui-main-lore-status", statusText));
+            lore.add(lang.getMessage("gui-main-lore-actions", executor.getActions().size()));
+            lore.add(lang.getMessage("gui-main-lore-permission", permText));
+            lore.add(lang.getMessage("gui-main-lore-cooldown", executor.getCooldown()));
+            lore.add("");
             lore.add(lang.getMessage("gui-main-click-left"));
             lore.add(lang.getMessage("gui-main-click-right"));
             

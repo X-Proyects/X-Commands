@@ -52,9 +52,9 @@ public class UpdateListener implements Listener {
             String latestVersion = plugin.getUpdateChecker().getLatestVersion();
             String currentVersion = CompatibilityUtils.getVersion(plugin);
 
-            CompatibilityUtils.sendMessage(player, 
-                    plugin.getLanguageManager().getMessage("update-available", currentVersion, latestVersion));
-            CompatibilityUtils.sendMessage(player, plugin.getLanguageManager().getMessage("update-download",
+            CompatibilityUtils.sendMessage(player,
+                    plugin.getLanguageManager().getMessageWithPrefix("update-available", currentVersion, latestVersion));
+            CompatibilityUtils.sendMessage(player, plugin.getLanguageManager().getMessageWithPrefix("update-download",
                     plugin.getUpdateChecker().getDownloadUrl()));
         }
     }

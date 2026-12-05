@@ -17,7 +17,7 @@ public class InfoCommand {
         LanguageManager lang = plugin.getLanguageManager();
         
         if (!sender.hasPermission("xcommands.admin.info")) {
-            CompatibilityUtils.sendMessage(sender, lang.getMessage("no-permission"));
+            CompatibilityUtils.sendMessage(sender, lang.getMessageWithPrefix("no-permission"));
             return true;
         }
 

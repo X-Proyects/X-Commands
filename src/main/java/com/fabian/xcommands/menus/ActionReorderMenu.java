@@ -60,6 +60,10 @@ public class ActionReorderMenu extends BaseMenu {
                     new org.bukkit.NamespacedKey(plugin, "action_content"),
                     PersistentDataType.STRING,
                     action);
+            meta.getPersistentDataContainer().set(
+                    new org.bukkit.NamespacedKey(plugin, "reorder_uid"),
+                    PersistentDataType.STRING,
+                    java.util.UUID.randomUUID().toString());
             item.setItemMeta(meta);
 
             inv.setItem(i, item);

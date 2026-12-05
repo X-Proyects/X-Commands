@@ -141,6 +141,10 @@ chat-input-cancel: "cancel"
 chat-input-timeout: "&c入力がタイムアウトしました。"
 chat-input-invalid-material: "&c無効なアイテム名です！"
 chat-input-invalid-world: "&cワールドが見つかりません！"
+chat-input-invalid-number: "&c無効な数値形式です！"
+chat-input-invalid-particle: "&c無効なパーティクル名です！"
+chat-input-teleport-coords: "&eチャットに座標を入力してください: &f<x> <y> <z> [yaw] [pitch] &e（または 'cancel'）:"
+chat-input-gamemode-player: "&e対象プレイヤー名またはプレースホルダーを入力（例: {arg0}、自分自身の場合は 'none'、中止は 'cancel'）:"
 
 
 # ============================================
@@ -241,10 +245,14 @@ gui-main-sort-material: "アイテムの種類"
 gui-main-sort-actions: "アクション数"
 gui-main-sort-newest: "新しい順"
 gui-main-sort-registered: "登録状態"
-gui-main-sort-active: "&a▶ {0}"
-gui-main-sort-inactive: "&7  {0}"
+gui-main-sort-active: "&a● {0}"
+gui-main-sort-inactive: "&7○ {0}"
 gui-main-sort-click-left: "&e左クリック: &7次の並び順"
 gui-main-sort-click-right: "&e右クリック: &7前の並び順"
+gui-main-lore-status: "&7ステータス: {0}"
+gui-main-lore-actions: "&7アクション数: &f{0}"
+gui-main-lore-permission: "&7権限: &f{0}"
+gui-main-lore-cooldown: "&7クールダウン: &f{0}秒"
 
 
 # ============================================
@@ -433,7 +441,7 @@ gui-teleport-menu-title: "&8テレポートアクション: &3{0}"
 gui-teleport-current: "&e現在地を使用"
 gui-teleport-current-lore: "&7クリックして現在地に設定"
 gui-teleport-coords: "&e手動座標"
-gui-teleport-coords-lore: "&7X: &f{0}|&7Y: &f{1}|&7Z: &f{2}| |&bクリックして編集"
+gui-teleport-coords-lore: "&7X: &f{0}|&7Y: &f{1}|&7Z: &f{2}|&7Yaw: &f{3}|&7Pitch: &f{4}| |&bクリックして編集"
 gui-teleport-world: "&eワールド"
 gui-teleport-world-lore: "&7現在: &f{0}| |&bクリックして編集"
 
@@ -471,6 +479,7 @@ gui-particle-type: "&eパーティクルタイプ"
 gui-particle-type-lore: "&7現在: &f{0}| |&bクリックして編集"
 gui-particle-amount: "&e個数"
 gui-particle-amount-lore: "&7現在: &f{0}| |&bクリックして編集"
+gui-particle-offsets: "&7オフセット: &f{0}"
 
 
 # ============================================
@@ -483,6 +492,21 @@ gui-sound-volume: "&e音量の変更"
 gui-sound-volume-lore: "&7現在: &f{0}| |&bクリックして変更"
 gui-sound-pitch: "&eピッチの変更"
 gui-sound-pitch-lore: "&7現在: &f{0}| |&bクリックして変更"
+
+
+# ============================================
+# GUI - GAMEMODE ACTION MENU
+# ============================================
+gui-gamemode-menu-title: "&8ゲームモード: &3/{0}"
+gui-gamemode-survival: "&aサバイバル"
+gui-gamemode-creative: "&bクリエイティブ"
+gui-gamemode-adventure: "&eアドベンチャー"
+gui-gamemode-spectator: "&7スペクテイター"
+gui-gamemode-player: "&e対象プレイヤー"
+gui-gamemode-player-lore: "&7現在: &f{0}| |&b左クリックで変更|&c右クリックで実行者自身に設定"
+gui-gamemode-self: "自分自身"
+gui-gamemode-selected: "&a● 選択中"
+gui-gamemode-select: "&7○ クリックして選択"
 
 
 # ============================================

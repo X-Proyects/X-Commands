@@ -23,7 +23,7 @@ public class EditCommand {
     public boolean execute(CommandSender sender, String[] args) {
         DebugLogger.debug("Edit command by " + sender.getName() + ": " + java.util.Arrays.toString(args));
         if (!sender.hasPermission("xcommands.admin.edit")) {
-            CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessage("no-permission"));
+            CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("no-permission"));
             return true;
         }
 
@@ -49,11 +49,11 @@ public class EditCommand {
                 if (args.length < 4) return sendUsage(sender, "name <newName>");
                 String newName = args[3].toLowerCase();
                 if (!newName.matches("[a-zA-Z0-9_]+")) {
-                    CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessage("input-invalid-name"));
+                    CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("input-invalid-name"));
                     return true;
                 }
                 if (plugin.getCommandManager().getCustomCommands().containsKey(newName)) {
-                    CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessage("input-command-exists"));
+                    CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("input-command-exists"));
                     return true;
                 }
                 
@@ -104,13 +104,22 @@ public class EditCommand {
             case "world":
                 if (args.length < 4) return sendUsage(sender, "world <worldName/none>");
                 String world = args[3].equalsIgnoreCase("none") ? "" : args[3];
+                if (!world.isEmpty() && org.bukkit.Bukkit.getWorld(world) == null) {
+                    CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-world"));
+                    return true;
+                }
                 cmd.setWorld(world);
                 save(cmd, sender, "World restriction updated.");
                 break;
 
             case "material":
                 if (args.length < 4) return sendUsage(sender, "material <materialName>");
-                cmd.setMaterial(args[3].toUpperCase());
+                org.bukkit.Material matchedMat = org.bukkit.Material.matchMaterial(args[3].trim().toUpperCase());
+                if (matchedMat == null) {
+                    CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-material"));
+                    return true;
+                }
+                cmd.setMaterial(matchedMat.name());
                 save(cmd, sender, "Material updated.");
                 break;
 
