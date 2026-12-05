@@ -60,9 +60,13 @@ public final class XAPIBootstrapper {
         }
         File xapiJar = new File(pluginsDir, JAR_NAME);
 
-        if (xapiJar.exists()) {
+        if (xapiJar.exists() && isValidJarFile(xapiJar)) {
             log.warning("X-API.jar found in plugins/ but is not loaded yet. Please restart the server.");
             return false;
+        }
+        if (xapiJar.exists()) {
+            log.warning("Existing plugins/" + JAR_NAME + " appears invalid/corrupted. Replacing it...");
+            xapiJar.delete();
         }
 
         log.info("X-API not found. Attempting automatic download...");
@@ -76,9 +80,43 @@ public final class XAPIBootstrapper {
                             "&8[&b" + plugin.getName() + "&8] &eX-API was downloaded automatically. Please restart the server."),
                     "bukkit.broadcast.admin"
             );
+        } else if (extractBundledXAPI(plugin, xapiJar, log)) {
+            log.info("Extracted bundled X-API.jar to plugins/" + JAR_NAME + " (offline fallback).");
+            log.warning("A server restart is required to load X-API.");
+            Bukkit.broadcast(
+                    ChatColor.translateAlternateColorCodes('&',
+                            "&8[&b" + plugin.getName() + "&8] &eBundled X-API was extracted automatically. Please restart the server."),
+                    "bukkit.broadcast.admin"
+            );
         } else {
-            log.severe("Could not auto-download X-API. Please install it manually in plugins/");
+            log.severe("Could not auto-download or extract X-API. Please install it manually in plugins/");
             log.severe("Download X-API from Modrinth (https://modrinth.com/plugin/x-api) or SpigotMC (https://www.spigotmc.org/resources/140963/).");
+        }
+        return false;
+    }
+
+    private static boolean extractBundledXAPI(JavaPlugin plugin, File destination, Logger log) {
+        String[] resourcePaths = {"libs/" + JAR_NAME, JAR_NAME};
+        for (String resourcePath : resourcePaths) {
+            try (InputStream in = plugin.getResource(resourcePath)) {
+                if (in == null) {
+                    continue;
+                }
+                if (destination.getParentFile() != null && !destination.getParentFile().exists()) {
+                    destination.getParentFile().mkdirs();
+                }
+                File tempFile = new File(destination.getParentFile(), destination.getName() + ".part");
+                Files.copy(in, tempFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                if (!isValidJarFile(tempFile)) {
+                    log.warning("Bundled resource " + resourcePath + " is not a valid JAR.");
+                    tempFile.delete();
+                    continue;
+                }
+                Files.move(tempFile.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                return true;
+            } catch (Exception e) {
+                log.warning("Failed to extract bundled " + resourcePath + ": " + e.getMessage());
+            }
         }
         return false;
     }
