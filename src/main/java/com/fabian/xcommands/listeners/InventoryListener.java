@@ -65,6 +65,7 @@ public class InventoryListener implements Listener {
         scheduledTransitions.remove(uuid);
         cancelInputTimeout(uuid);
         plugin.getCommandManager().clearPlayerCooldowns(uuid);
+        plugin.getGUIManager().clearPlayerSortMode(uuid);
     }
 
     @EventHandler
@@ -259,45 +260,55 @@ public class InventoryListener implements Listener {
     private void handleMainMenu(InventoryClickEvent event, Player player, ItemStack clicked, ItemMeta meta,
             MenuHolder holder) {
         int page = holder.getPage();
+        int slot = event.getSlot();
 
-        // Help button
-        if (clicked.getType() == Material.BOOK) {
+        // Check command items first so commands using BOOK/ARROW/HOPPER/NETHER_STAR icons work properly
+        String targetCmd = meta.getPersistentDataContainer().get(keyCommandName, PersistentDataType.STRING);
+        if (targetCmd != null) {
+            if (event.getClick() == ClickType.RIGHT) {
+                showActionsInChat(player, targetCmd);
+                player.closeInventory();
+            } else {
+                plugin.getGUIManager().openCommandEditMenu(player, targetCmd);
+            }
+            return;
+        }
+
+        // Bottom-left Sort button (Slot 45)
+        if (slot == 45) {
+            com.fabian.xcommands.menus.MainMenu.SortMode current = plugin.getGUIManager().getSortMode(player.getUniqueId());
+            com.fabian.xcommands.menus.MainMenu.SortMode next = event.isRightClick() ? current.previous() : current.next();
+            plugin.getGUIManager().setSortMode(player.getUniqueId(), next);
+            plugin.getGUIManager().openMainMenu(player, 0);
+            return;
+        }
+
+        // Previous Page button (Slot 46)
+        if (slot == 46 && clicked.getType() == Material.ARROW && page > 0) {
+            plugin.getGUIManager().openMainMenu(player, page - 1);
+            return;
+        }
+
+        // Create Command button (Slot 49)
+        if (slot == 49 && clicked.getType() == Material.NETHER_STAR) {
+            if (!player.isOp() && !player.hasPermission("xcommands.admin.create")) {
+                player.sendMessage(plugin.getLanguageManager().getMessage("no-permission"));
+                return;
+            }
+            requestChatInput(player, "NEW", InputType.CREATE_COMMAND, -1);
+            return;
+        }
+
+        // Next Page button (Slot 52)
+        if (slot == 52 && clicked.getType() == Material.ARROW) {
+            plugin.getGUIManager().openMainMenu(player, page + 1);
+            return;
+        }
+
+        // Help button (Slot 53)
+        if (slot == 53 && clicked.getType() == Material.BOOK) {
             player.closeInventory();
             player.performCommand("xc");
-            return;
-        }
-
-        // Navigation
-        if (clicked.getType() == Material.ARROW) {
-            int slot = event.getSlot();
-            if (slot == 45 && page > 0) {
-                plugin.getGUIManager().openMainMenu(player, page - 1);
-            } else if (slot == 52) {
-                plugin.getGUIManager().openMainMenu(player, page + 1);
-            }
-            return;
-        }
-
-        // Get command name from PersistentDataContainer
-        String targetCmd = meta.getPersistentDataContainer().get(keyCommandName, PersistentDataType.STRING);
-
-        if (targetCmd == null) {
-            // Fallback for Create button or others
-            if (clicked.getType() == Material.NETHER_STAR) {
-                if (!player.isOp() && !player.hasPermission("xcommands.admin.create")) {
-                    player.sendMessage(plugin.getLanguageManager().getMessage("no-permission"));
-                    return;
-                }
-                requestChatInput(player, "NEW", InputType.CREATE_COMMAND, -1);
-            }
-            return;
-        }
-
-        if (event.getClick() == ClickType.RIGHT) {
-            showActionsInChat(player, targetCmd);
-            player.closeInventory();
-        } else {
-            plugin.getGUIManager().openCommandEditMenu(player, targetCmd);
         }
     }
 

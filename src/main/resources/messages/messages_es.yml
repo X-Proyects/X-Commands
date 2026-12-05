@@ -235,6 +235,16 @@ gui-main-click-left: "&7Click Izquierdo: &bEditar"
 gui-main-click-right: "&7Click Derecho: &eVer acciones"
 gui-main-help: "&eAyuda & Comandos"
 gui-main-help-lore: "&7Click para ver la lista de|&7comandos disponibles.| |&eClick para ver"
+gui-main-sort: "&eOrdenar Comandos"
+gui-main-sort-name: "Nombre (A-Z)"
+gui-main-sort-material: "Tipo de Material"
+gui-main-sort-actions: "Cantidad de Acciones"
+gui-main-sort-newest: "Más Recientes"
+gui-main-sort-registered: "Estado (Registrados)"
+gui-main-sort-active: "&a▶ {0}"
+gui-main-sort-inactive: "&7  {0}"
+gui-main-sort-click-left: "&eClick Izquierdo: &7Siguiente orden"
+gui-main-sort-click-right: "&eClick Derecho: &7Orden anterior"
 
 
 # ============================================

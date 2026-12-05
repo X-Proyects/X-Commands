@@ -235,6 +235,16 @@ gui-main-click-left: "&7ЛКМ: &bРедактировать"
 gui-main-click-right: "&7ПКМ: &eПосмотреть действия"
 gui-main-help: "&eПомощь и команды"
 gui-main-help-lore: "&7Нажмите, чтобы увидеть список|&7доступных команд.| |&eНажмите, чтобы посмотреть"
+gui-main-sort: "&eСортировка команд"
+gui-main-sort-name: "По имени (A-Z)"
+gui-main-sort-material: "По типу материала"
+gui-main-sort-actions: "По числу действий"
+gui-main-sort-newest: "Сначала новые"
+gui-main-sort-registered: "По статусу (Активные)"
+gui-main-sort-active: "&a▶ {0}"
+gui-main-sort-inactive: "&7  {0}"
+gui-main-sort-click-left: "&eЛКМ: &7Следующий порядок"
+gui-main-sort-click-right: "&eПКМ: &7Предыдущий порядок"
 
 
 # ============================================

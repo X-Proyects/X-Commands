@@ -5,6 +5,10 @@ import com.fabian.xcommands.menus.*;
 import com.fabian.xcommands.utils.DebugLogger;
 import org.bukkit.entity.Player;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Manager responsible for opening all plugin menus by delegating to specific
  * menu classes
@@ -17,6 +21,7 @@ public class GUIManager {
         private final ActionEditMenu actionEditMenu;
         private final ActionTypeSelectionMenu actionTypeSelectionMenu;
         private final ConfirmDeleteMenu confirmDeleteMenu;
+        private final Map<UUID, MainMenu.SortMode> playerSortModes = new ConcurrentHashMap<>();
 
         public GUIManager(XCommands plugin) {
                 this.mainMenu = new MainMenu(plugin);
@@ -27,19 +32,35 @@ public class GUIManager {
                 this.confirmDeleteMenu = new ConfirmDeleteMenu(plugin);
         }
 
+        public MainMenu.SortMode getSortMode(UUID uuid) {
+                return playerSortModes.getOrDefault(uuid, MainMenu.SortMode.NAME);
+        }
+
+        public void setSortMode(UUID uuid, MainMenu.SortMode mode) {
+                if (mode == null) {
+                        playerSortModes.remove(uuid);
+                } else {
+                        playerSortModes.put(uuid, mode);
+                }
+        }
+
+        public void clearPlayerSortMode(UUID uuid) {
+                playerSortModes.remove(uuid);
+        }
+
         /**
          * Opens the main menu with all custom commands (default page 0)
          */
         public void openMainMenu(Player player) {
                 DebugLogger.debug("Opening main menu for " + player.getName());
-                mainMenu.open(player, 0);
+                openMainMenu(player, 0);
         }
 
         /**
          * Opens the main menu with all custom commands on a specific page
          */
         public void openMainMenu(Player player, int page) {
-                mainMenu.open(player, page);
+                mainMenu.open(player, page, getSortMode(player.getUniqueId()));
         }
 
         /**

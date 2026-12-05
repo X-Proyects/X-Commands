@@ -235,6 +235,16 @@ gui-main-click-left: "&7Left Click: &bEdit"
 gui-main-click-right: "&7Right Click: &eShow Actions"
 gui-main-help: "&eHelp & Commands"
 gui-main-help-lore: "&7Click to see the list of|&7available commands.| |&eClick to view"
+gui-main-sort: "&eSort Commands"
+gui-main-sort-name: "Name (A-Z)"
+gui-main-sort-material: "Material Type"
+gui-main-sort-actions: "Actions Count"
+gui-main-sort-newest: "Newest First"
+gui-main-sort-registered: "Status (Registered)"
+gui-main-sort-active: "&a▶ {0}"
+gui-main-sort-inactive: "&7  {0}"
+gui-main-sort-click-left: "&eLeft Click: &7Next sort mode"
+gui-main-sort-click-right: "&eRight Click: &7Previous sort mode"
 
 
 # ============================================

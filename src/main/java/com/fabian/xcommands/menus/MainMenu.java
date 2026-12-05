@@ -12,6 +12,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -20,13 +21,50 @@ import java.util.Map;
  */
 public class MainMenu extends BaseMenu {
 
+    public enum SortMode {
+        NAME("gui-main-sort-name"),
+        MATERIAL("gui-main-sort-material"),
+        ACTIONS("gui-main-sort-actions"),
+        NEWEST("gui-main-sort-newest"),
+        REGISTERED("gui-main-sort-registered");
+
+        private final String messageKey;
+
+        SortMode(String messageKey) {
+            this.messageKey = messageKey;
+        }
+
+        public String getMessageKey() {
+            return messageKey;
+        }
+
+        public SortMode next() {
+            SortMode[] values = values();
+            return values[(this.ordinal() + 1) % values.length];
+        }
+
+        public SortMode previous() {
+            SortMode[] values = values();
+            return values[(this.ordinal() - 1 + values.length) % values.length];
+        }
+    }
+
     public MainMenu(XCommands plugin) {
         super(plugin);
     }
 
     public void open(Player player, int page) {
+        open(player, page, SortMode.NAME);
+    }
+
+    public void open(Player player, int page, SortMode sortMode) {
+        if (sortMode == null) {
+            sortMode = SortMode.NAME;
+        }
         Map<String, CustomCommandExecutor> commands = plugin.getCommandManager().getCustomCommands();
         List<CustomCommandExecutor> executorList = new ArrayList<>(commands.values());
+        executorList.sort(getComparator(sortMode));
+
         int totalPages = Math.max(1, (int) Math.ceil(executorList.size() / 45.0));
         page = Math.max(0, Math.min(page, totalPages - 1));
 
@@ -39,9 +77,12 @@ public class MainMenu extends BaseMenu {
 
         fillBackground(inv);
 
-        // Previous Page button (Slot 45)
+        // Sort button in bottom-left corner (Slot 45)
+        inv.setItem(45, createSortItem(sortMode));
+
+        // Previous Page button (Slot 46, mirrored with Next Page at Slot 52)
         if (page > 0) {
-            inv.setItem(45, createItem(Material.ARROW,
+            inv.setItem(46, createItem(Material.ARROW,
                     lang.getMessage("gui-main-prev"),
                     lang.getMessage("gui-main-page", page).split("\\|")));
         }
@@ -58,12 +99,55 @@ public class MainMenu extends BaseMenu {
                     lang.getMessage("gui-main-page", page + 2).split("\\|")));
         }
 
-        // Help Button
+        // Help Button (Slot 53)
         inv.setItem(53, createItem(Material.BOOK,
                 lang.getMessage("gui-main-help"),
                 lang.getMessage("gui-main-help-lore").split("\\|")));
 
         smartOpenInventory(player, inv);
+    }
+
+    private Comparator<CustomCommandExecutor> getComparator(SortMode sortMode) {
+        switch (sortMode) {
+            case MATERIAL:
+                return Comparator.comparing((CustomCommandExecutor e) -> {
+                    Material mat = Material.matchMaterial(e.getMaterial());
+                    return (mat != null ? mat : Material.COMMAND_BLOCK).name();
+                }, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(CustomCommandExecutor::getCommandName, String.CASE_INSENSITIVE_ORDER);
+            case ACTIONS:
+                return Comparator.comparingInt((CustomCommandExecutor e) -> e.getActions().size())
+                        .reversed()
+                        .thenComparing(CustomCommandExecutor::getCommandName, String.CASE_INSENSITIVE_ORDER);
+            case NEWEST:
+                return Comparator.comparingLong(CustomCommandExecutor::getCreationTime)
+                        .reversed()
+                        .thenComparing(CustomCommandExecutor::getCommandName, String.CASE_INSENSITIVE_ORDER);
+            case REGISTERED:
+                return Comparator.comparing(CustomCommandExecutor::isRegistered)
+                        .reversed()
+                        .thenComparing(CustomCommandExecutor::getCommandName, String.CASE_INSENSITIVE_ORDER);
+            case NAME:
+            default:
+                return Comparator.comparing(CustomCommandExecutor::getCommandName, String.CASE_INSENSITIVE_ORDER);
+        }
+    }
+
+    private ItemStack createSortItem(SortMode currentMode) {
+        List<String> lore = new ArrayList<>();
+        for (SortMode mode : SortMode.values()) {
+            String label = lang.getMessage(mode.getMessageKey());
+            if (mode == currentMode) {
+                lore.add(lang.getMessage("gui-main-sort-active", label));
+            } else {
+                lore.add(lang.getMessage("gui-main-sort-inactive", label));
+            }
+        }
+        lore.add("");
+        lore.add(lang.getMessage("gui-main-sort-click-left"));
+        lore.add(lang.getMessage("gui-main-sort-click-right"));
+
+        return createItem(Material.HOPPER, lang.getMessage("gui-main-sort"), lore.toArray(new String[0]));
     }
 
     private ItemStack createCommandItem(CustomCommandExecutor executor) {

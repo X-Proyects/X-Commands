@@ -235,6 +235,16 @@ gui-main-click-left: "&7左クリック: &b編集"
 gui-main-click-right: "&7右クリック: &eアクションを表示"
 gui-main-help: "&eヘルプとコマンド"
 gui-main-help-lore: "&7クリックして利用可能なコマンドの|&7一覧を表示します。| |&eクリックして表示"
+gui-main-sort: "&eコマンドの並び替え"
+gui-main-sort-name: "名前 (A-Z)"
+gui-main-sort-material: "アイテムの種類"
+gui-main-sort-actions: "アクション数"
+gui-main-sort-newest: "新しい順"
+gui-main-sort-registered: "登録状態"
+gui-main-sort-active: "&a▶ {0}"
+gui-main-sort-inactive: "&7  {0}"
+gui-main-sort-click-left: "&e左クリック: &7次の並び順"
+gui-main-sort-click-right: "&e右クリック: &7前の並び順"
 
 
 # ============================================
