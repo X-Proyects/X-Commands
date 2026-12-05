@@ -50,7 +50,7 @@ public class GiveMenu extends BaseMenu {
         // Custom Name (Slot 15)
         inv.setItem(15, createItem(Material.NAME_TAG,
                 lang.getMessage("gui-give-name"),
-                lang.getMessage("gui-give-name-lore", customName).split("\\|")));
+                lang.getMessage("gui-give-name-lore", customName.isEmpty() ? lang.getMessage("gui-none") : customName).split("\\|")));
 
         // Confirm (Slot 26)
         inv.setItem(26, createItem(Material.LIME_DYE, lang.getMessage("gui-numeric-confirm")));

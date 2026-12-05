@@ -764,8 +764,9 @@ public class InventoryListener implements Listener {
         cancelInputTimeout(uuid);
         chatInputs.remove(uuid);
 
-        String cancelWord = plugin.getLanguageManager().getMessage("chat-input-cancel");
-        if (input.equalsIgnoreCase(cancelWord) || input.equalsIgnoreCase("cancel")) {
+        String cancelWord = com.fabian.xcommands.utils.ColorUtils.stripColor(
+                plugin.getLanguageManager().getMessage("chat-input-cancel")).trim();
+        if (input.trim().equalsIgnoreCase(cancelWord) || input.trim().equalsIgnoreCase("cancel")) {
             player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-cancelled"));
             SchedulerUtil.runForPlayer(plugin, player, () -> {
                 plugin.getGUIManager().openCommandEditMenu(player, request.commandName);
@@ -794,15 +795,13 @@ public class InventoryListener implements Listener {
                     return;
 
                 case COMMAND_DESCRIPTION:
-                    plugin.getCommandManager().updateConfigValue(request.commandName, "description", input);
+                    String descInput = isNoneInput(input) ? "" : input;
+                    plugin.getCommandManager().updateConfigValue(request.commandName, "description", descInput);
                     player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-description-updated"));
                     break;
 
                 case COMMAND_PERMISSION:
-                    String permInput = input;
-                    if (permInput.equalsIgnoreCase("none") || permInput.equalsIgnoreCase(plugin.getLanguageManager().getMessage("gui-none"))) {
-                        permInput = "";
-                    }
+                    String permInput = isNoneInput(input) ? "" : input.trim();
                     plugin.getCommandManager().updateConfigValue(request.commandName, "permission", permInput);
                     player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-permission-updated",
                             permInput.isEmpty() ? plugin.getLanguageManager().getMessage("gui-none") : permInput));
@@ -810,7 +809,7 @@ public class InventoryListener implements Listener {
 
                 case COMMAND_WORLD:
                     String worldInput = input.trim();
-                    if (worldInput.equalsIgnoreCase("none") || worldInput.equalsIgnoreCase(plugin.getLanguageManager().getMessage("gui-none"))) {
+                    if (isNoneInput(worldInput)) {
                         worldInput = "";
                     } else if (Bukkit.getWorld(worldInput) == null) {
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-world"));
@@ -822,8 +821,10 @@ public class InventoryListener implements Listener {
                     break;
 
                 case COMMAND_DISPLAYNAME:
-                    plugin.getCommandManager().updateConfigValue(request.commandName, "displayname", input);
-                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-displayname-updated", input));
+                    String dnInput = isNoneInput(input) ? "" : input;
+                    plugin.getCommandManager().updateConfigValue(request.commandName, "displayname", dnInput);
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-displayname-updated",
+                            dnInput.isEmpty() ? plugin.getLanguageManager().getMessage("gui-none") : dnInput));
                     break;
 
                 case COMMAND_COOLDOWN:
@@ -939,10 +940,10 @@ public class InventoryListener implements Listener {
                         // Update the appropriate field
                         switch (request.type) {
                             case TITLE_MAIN:
-                                parts[0] = input;
+                                parts[0] = isNoneInput(input) ? "" : input;
                                 break;
                             case TITLE_SUB:
-                                parts[1] = input;
+                                parts[1] = isNoneInput(input) ? "" : input;
                                 break;
                             case TITLE_FADEIN:
                                 parts[2] = input;
@@ -1126,7 +1127,8 @@ public class InventoryListener implements Listener {
                         String[] parts = content.split(";", 3);
                         String material = parts.length > 0 && !parts[0].trim().isEmpty() ? parts[0].trim() : "DIAMOND";
                         String amount = parts.length > 1 && !parts[1].trim().isEmpty() ? parts[1].trim() : "1";
-                        String newAction = "[GIVE] " + material + ";" + amount + ";" + input;
+                        String customItemName = isNoneInput(input) ? "" : input;
+                        String newAction = "[GIVE] " + material + ";" + amount + (customItemName.isEmpty() ? "" : ";" + customItemName);
                         plugin.getCommandManager().editAction(request.commandName, request.actionIndex, newAction);
                         plugin.getCommandManager().markDirty(request.commandName);
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
@@ -1205,8 +1207,7 @@ public class InventoryListener implements Listener {
                         String[] parsedGm = GamemodeMenu.parseGamemode(action);
                         String mode = parsedGm[0];
                         String target = input.trim();
-                        if (target.equalsIgnoreCase("none") || target.equalsIgnoreCase("self")
-                                || target.equalsIgnoreCase(plugin.getLanguageManager().getMessage("gui-none"))) {
+                        if (isNoneInput(target) || target.equalsIgnoreCase("self")) {
                             target = "";
                         }
                         String newAction = "[GAMEMODE] " + mode + (target.isEmpty() ? "" : " " + target);
@@ -1254,6 +1255,24 @@ public class InventoryListener implements Listener {
         player.sendMessage(plugin.getLanguageManager().getMessage("help-footer"));
     }
 
+    private boolean isNoneInput(String raw) {
+        if (raw == null) return false;
+        String trimmed = raw.trim();
+        String langNone = com.fabian.xcommands.utils.ColorUtils.stripColor(
+                plugin.getLanguageManager().getMessage("gui-none")).trim();
+        return trimmed.equalsIgnoreCase("none")
+                || (!langNone.isEmpty() && trimmed.equalsIgnoreCase(langNone));
+    }
+
+    private String getNoneOptionLabel() {
+        String langNone = com.fabian.xcommands.utils.ColorUtils.stripColor(
+                plugin.getLanguageManager().getMessage("gui-none")).trim();
+        if (langNone.isEmpty() || langNone.equalsIgnoreCase("none")) {
+            return "none";
+        }
+        return langNone + " / none";
+    }
+
     private void requestChatInput(Player player, String commandName, InputType type, int actionIndex) {
         UUID uuid = player.getUniqueId();
         scheduledTransitions.put(uuid, System.currentTimeMillis());
@@ -1262,29 +1281,62 @@ public class InventoryListener implements Listener {
         player.closeInventory();
         player.sendMessage("");
 
+        String noneOpt = getNoneOptionLabel();
+        String cancelWord = com.fabian.xcommands.utils.ColorUtils.stripColor(
+                plugin.getLanguageManager().getMessage("chat-input-cancel")).trim();
+        if (cancelWord.isEmpty()) cancelWord = "cancel";
+
         // Type-specific prompt
         switch (type) {
+            case COMMAND_NAME:
+            case CREATE_COMMAND:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-name", cancelWord));
+                break;
+            case COMMAND_DESCRIPTION:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-desc", noneOpt, cancelWord));
+                break;
+            case COMMAND_PERMISSION:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-perm", noneOpt, cancelWord));
+                break;
             case COMMAND_WORLD:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-world-optional", noneOpt, cancelWord));
+                break;
             case TELEPORT_WORLD:
-                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-world"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-world", cancelWord));
                 break;
             case TELEPORT_COORDS:
-                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-teleport-coords"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-teleport-coords", cancelWord));
                 break;
             case COMMAND_DISPLAYNAME:
             case GIVE_DISPLAYNAME:
-                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-displayname"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-displayname", noneOpt, cancelWord));
+                break;
+            case TITLE_MAIN:
+            case TITLE_SUB:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-title-text", noneOpt, cancelWord));
                 break;
             case COMMAND_MATERIAL:
             case GIVE_MATERIAL:
-                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-material"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-material", cancelWord));
+                break;
+            case ALIAS_NEW:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-alias-new", cancelWord));
+                break;
+            case ALIAS_EDIT:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-alias-edit", cancelWord));
+                break;
+            case COMMAND_ALIAS:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-alias", cancelWord));
                 break;
             case GAMEMODE_PLAYER:
-                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-gamemode-player"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-gamemode-player", noneOpt, cancelWord));
+                break;
+            case ACTION_CONTENT:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-action-content", cancelWord));
                 break;
             default:
                 player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-wait"));
-                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-instructions"));
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-instructions", cancelWord));
                 break;
         }
 

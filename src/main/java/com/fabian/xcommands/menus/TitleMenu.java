@@ -42,12 +42,12 @@ public class TitleMenu extends BaseMenu {
         // Main Title (Slot 10)
         inv.setItem(10, createItem(Material.NAME_TAG,
                 lang.getMessage("gui-title-main"),
-                lang.getMessage("gui-title-main-lore", title).split("\\|")));
+                lang.getMessage("gui-title-main-lore", title.isEmpty() ? lang.getMessage("gui-none") : title).split("\\|")));
 
         // Subtitle (Slot 11)
         inv.setItem(11, createItem(Material.NAME_TAG,
                 lang.getMessage("gui-title-sub"),
-                lang.getMessage("gui-title-sub-lore", subtitle).split("\\|")));
+                lang.getMessage("gui-title-sub-lore", subtitle.isEmpty() ? lang.getMessage("gui-none") : subtitle).split("\\|")));
 
         // Fade In (Slot 13)
         inv.setItem(13, createItem(Material.CLOCK,

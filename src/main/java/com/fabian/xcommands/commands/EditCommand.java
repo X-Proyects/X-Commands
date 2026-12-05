@@ -67,14 +67,16 @@ public class EditCommand {
 
             case "permission":
                 if (args.length < 4) return sendUsage(sender, "permission <perm/none>");
-                String perm = args[3].equalsIgnoreCase("none") ? "" : args[3];
+                String perm = isNoneValue(args[3]) ? "" : args[3];
                 cmd.setPermission(perm);
                 save(cmd, sender, "Permission updated.");
                 break;
 
             case "description":
-                if (args.length < 4) return sendUsage(sender, "description <text...>");
-                String desc = String.join(" ", Arrays.copyOfRange(args, 3, args.length));
+                if (args.length < 4) return sendUsage(sender, "description <text/none...>");
+                String desc = (args.length == 4 && isNoneValue(args[3]))
+                        ? ""
+                        : String.join(" ", Arrays.copyOfRange(args, 3, args.length));
                 cmd.setDescription(desc);
                 save(cmd, sender, "Description updated.");
                 break;
@@ -103,7 +105,7 @@ public class EditCommand {
 
             case "world":
                 if (args.length < 4) return sendUsage(sender, "world <worldName/none>");
-                String world = args[3].equalsIgnoreCase("none") ? "" : args[3];
+                String world = isNoneValue(args[3]) ? "" : args[3];
                 if (!world.isEmpty() && org.bukkit.Bukkit.getWorld(world) == null) {
                     CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-world"));
                     return true;
@@ -124,8 +126,10 @@ public class EditCommand {
                 break;
 
             case "displayname":
-                if (args.length < 4) return sendUsage(sender, "displayname <text...>");
-                String dName = String.join(" ", Arrays.copyOfRange(args, 3, args.length));
+                if (args.length < 4) return sendUsage(sender, "displayname <text/none...>");
+                String dName = (args.length == 4 && isNoneValue(args[3]))
+                        ? ""
+                        : String.join(" ", Arrays.copyOfRange(args, 3, args.length));
                 cmd.setDisplayName(dName);
                 save(cmd, sender, "Display name updated.");
                 break;
@@ -202,6 +206,15 @@ public class EditCommand {
         String msg = plugin.getLanguageManager().getMessageWithPrefix("edit-success");
         if (msg.contains("{0}")) msg = msg.replace("{0}", attribute);
         CompatibilityUtils.sendMessage(sender, msg);
+    }
+
+    private boolean isNoneValue(String value) {
+        if (value == null) return false;
+        String trimmed = value.trim();
+        String langNone = com.fabian.xcommands.utils.ColorUtils.stripColor(
+                plugin.getLanguageManager().getMessage("gui-none")).trim();
+        return trimmed.equalsIgnoreCase("none")
+                || (!langNone.isEmpty() && trimmed.equalsIgnoreCase(langNone));
     }
 
     private boolean sendUsage(CommandSender sender, String usage) {

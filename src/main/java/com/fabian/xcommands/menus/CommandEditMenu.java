@@ -37,9 +37,12 @@ public class CommandEditMenu extends BaseMenu {
                                 lang.getMessage("gui-edit-name-lore", executor.getCommandName()).split("\\|")));
 
                 // Change Description
+                String descString = executor.getDescription() == null || executor.getDescription().isEmpty()
+                                ? lang.getMessage("gui-none")
+                                : executor.getDescription();
                 inv.setItem(11, createItem(Material.BOOK,
                                 lang.getMessage("gui-edit-desc"),
-                                lang.getMessage("gui-edit-desc-lore", executor.getDescription()).split("\\|")));
+                                lang.getMessage("gui-edit-desc-lore", descString).split("\\|")));
 
                 // Change Permission
                 String permString = executor.getPermission().isEmpty() ? lang.getMessage("gui-none")
