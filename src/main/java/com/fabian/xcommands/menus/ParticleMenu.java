@@ -61,11 +61,24 @@ public class ParticleMenu extends BaseMenu {
 
         if (action.contains("]")) {
             String content = action.substring(action.indexOf("]") + 1).trim();
-            String[] parts = content.split(";");
-            if (parts.length > 0)
-                type = parts[0];
-            if (parts.length > 1)
-                amount = parts[1];
+            if (!content.isEmpty()) {
+                if (content.contains(";")) {
+                    String[] parts = content.split(";");
+                    if (parts.length > 0 && !parts[0].trim().isEmpty())
+                        type = parts[0].trim();
+                    if (parts.length > 1 && !parts[1].trim().isEmpty())
+                        amount = parts[1].trim();
+                } else {
+                    String[] parts = content.split("\\s+");
+                    if (parts.length > 0 && !parts[0].trim().isEmpty())
+                        type = parts[0].trim();
+                    if (parts.length == 2) {
+                        amount = parts[1].trim();
+                    } else if (parts.length >= 5) {
+                        amount = parts[4].trim();
+                    }
+                }
+            }
         }
 
         return new String[] { type, amount };

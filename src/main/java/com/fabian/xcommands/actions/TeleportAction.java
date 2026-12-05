@@ -26,14 +26,18 @@ public class TeleportAction implements Action {
             String[] parts = params.split(";");
             if (parts.length < 4) return;
 
-            World world = Bukkit.getWorld(parts[0]);
-            if (world == null) return;
+            String worldName = parts[0].trim();
+            World world = Bukkit.getWorld(worldName);
+            if (world == null) {
+                XCommands.getInstance().logWarning("Unknown world in [TELEPORT] action: " + worldName);
+                return;
+            }
 
-            double x = Double.parseDouble(parts[1]);
-            double y = Double.parseDouble(parts[2]);
-            double z = Double.parseDouble(parts[3]);
-            float yaw = parts.length > 4 ? Float.parseFloat(parts[4]) : 0;
-            float pitch = parts.length > 5 ? Float.parseFloat(parts[5]) : 0;
+            double x = Double.parseDouble(parts[1].trim());
+            double y = Double.parseDouble(parts[2].trim());
+            double z = Double.parseDouble(parts[3].trim());
+            float yaw = parts.length > 4 && !parts[4].trim().isEmpty() ? Float.parseFloat(parts[4].trim()) : 0;
+            float pitch = parts.length > 5 && !parts[5].trim().isEmpty() ? Float.parseFloat(parts[5].trim()) : 0;
 
             Location loc = new Location(world, x, y, z, yaw, pitch);
             

@@ -23,23 +23,45 @@ public class ActionsMenu extends BaseMenu {
     }
 
     public void open(Player player, String commandName) {
+        open(player, commandName, 0);
+    }
+
+    public void open(Player player, String commandName, int page) {
         CustomCommandExecutor cmd = plugin.getCommandManager().getCustomCommands().get(commandName.toLowerCase());
         if (cmd == null) return;
 
-        Inventory inv = createInventory(new MenuHolder(MenuHolder.MenuType.ACTIONS, commandName, -1, 0), 54, 
+        List<String> actions = cmd.getActions();
+        int totalPages = Math.max(1, (int) Math.ceil(actions.size() / 45.0));
+        page = Math.max(0, Math.min(page, totalPages - 1));
+
+        Inventory inv = createInventory(new MenuHolder(MenuHolder.MenuType.ACTIONS, commandName, -1, page), 54, 
                 lang.getMessage("gui-actions-title", commandName));
 
-        List<String> actions = cmd.getActions();
-        for (int i = 0; i < Math.min(actions.size(), 45); i++) {
-            inv.setItem(i, createActionItem(i, actions.get(i)));
+        int start = page * 45;
+        for (int i = 0; i < 45 && (start + i) < actions.size(); i++) {
+            inv.setItem(i, createActionItem(start + i, actions.get(start + i)));
         }
 
         fillBackground(inv);
+
+        // Previous Page Button (Slot 47)
+        if (page > 0) {
+            inv.setItem(47, createItem(Material.ARROW,
+                    lang.getMessage("gui-main-prev"),
+                    lang.getMessage("gui-main-page", page).split("\\|")));
+        }
 
         // Add Action button
         inv.setItem(49, createItem(Material.NETHER_STAR,
                 lang.getMessage("gui-actions-add"),
                 lang.getMessage("gui-actions-add-lore").split("\\|")));
+
+        // Next Page Button (Slot 51)
+        if (page + 1 < totalPages) {
+            inv.setItem(51, createItem(Material.ARROW,
+                    lang.getMessage("gui-main-next"),
+                    lang.getMessage("gui-main-page", page + 2).split("\\|")));
+        }
 
         // Back Button
         addBackButton(inv, 45);

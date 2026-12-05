@@ -25,12 +25,13 @@ public class MainMenu extends BaseMenu {
     }
 
     public void open(Player player, int page) {
-        page = Math.max(0, page);
-        Inventory inv = createInventory(new MenuHolder(MenuHolder.MenuType.MAIN, null, -1, page), 54, lang.getMessage("gui-main-title"));
-
         Map<String, CustomCommandExecutor> commands = plugin.getCommandManager().getCustomCommands();
         List<CustomCommandExecutor> executorList = new ArrayList<>(commands.values());
-        
+        int totalPages = Math.max(1, (int) Math.ceil(executorList.size() / 45.0));
+        page = Math.max(0, Math.min(page, totalPages - 1));
+
+        Inventory inv = createInventory(new MenuHolder(MenuHolder.MenuType.MAIN, null, -1, page), 54, lang.getMessage("gui-main-title"));
+
         int start = page * 45;
         for (int i = 0; i < 45 && (start + i) < executorList.size(); i++) {
             inv.setItem(i, createCommandItem(executorList.get(start + i)));
@@ -38,10 +39,24 @@ public class MainMenu extends BaseMenu {
 
         fillBackground(inv);
 
+        // Previous Page button (Slot 45)
+        if (page > 0) {
+            inv.setItem(45, createItem(Material.ARROW,
+                    lang.getMessage("gui-main-prev"),
+                    lang.getMessage("gui-main-page", page).split("\\|")));
+        }
+
         // Add Command button
         inv.setItem(49, createItem(Material.NETHER_STAR,
                 lang.getMessage("gui-main-create"),
                 lang.getMessage("gui-main-create-lore").split("\\|")));
+
+        // Next Page button (Slot 52)
+        if (page + 1 < totalPages) {
+            inv.setItem(52, createItem(Material.ARROW,
+                    lang.getMessage("gui-main-next"),
+                    lang.getMessage("gui-main-page", page + 2).split("\\|")));
+        }
 
         // Help Button
         inv.setItem(53, createItem(Material.BOOK,

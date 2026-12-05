@@ -58,12 +58,20 @@ public class CommandEditMenu extends BaseMenu {
                                 lang.getMessage("gui-edit-reg"),
                                 lang.getMessage("gui-edit-reg-lore", toggleStatus).split("\\|")));
 
+                // World Restriction (Slot 14)
+                String worldString = executor.getWorld() == null || executor.getWorld().isEmpty()
+                                ? lang.getMessage("gui-none")
+                                : executor.getWorld();
+                inv.setItem(14, createItem(Material.GRASS_BLOCK,
+                                lang.getMessage("gui-edit-world"),
+                                lang.getMessage("gui-edit-world-lore", worldString).split("\\|")));
+
                 // Edit Actions
                 inv.setItem(15, createItem(Material.KNOWLEDGE_BOOK,
                                 lang.getMessage("gui-edit-actions"),
-                                lang.getMessage("gui-actions-add-lore").split("\\|")));
+                                lang.getMessage("gui-edit-actions-lore").split("\\|")));
 
-                // Reorder Actions (Coming soon)
+                // Reorder Actions
                 inv.setItem(16, createItem(Material.COMPARATOR,
                                 lang.getMessage("gui-edit-reorder"),
                                 lang.getMessage("gui-edit-reorder-lore").split("\\|")));
@@ -97,6 +105,14 @@ public class CommandEditMenu extends BaseMenu {
                 inv.setItem(22, createItem(cmdMat,
                                 lang.getMessage("gui-edit-material"),
                                 lang.getMessage("gui-edit-material-lore", cmdMat.name()).split("\\|")));
+
+                // Change Display Name (Slot 23)
+                String displayNameString = executor.getDisplayName() == null || executor.getDisplayName().isEmpty()
+                                ? "&b" + executor.getCommandName()
+                                : executor.getDisplayName();
+                inv.setItem(23, createItem(Material.OAK_SIGN,
+                                lang.getMessage("gui-edit-displayname"),
+                                lang.getMessage("gui-edit-displayname-lore", displayNameString).split("\\|")));
 
                 // Save Changes
                 inv.setItem(40, createItem(Material.LIME_DYE,

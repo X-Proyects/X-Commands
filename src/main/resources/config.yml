@@ -65,6 +65,11 @@ hide-namespaced-commands:
 # Useful for troubleshooting complex action/condition chains.
 debug: false
 
+# [effect-duration-unit]
+# Controls the unit used by the [EFFECT] action and the Effect GUI menu.
+# Valid values: ticks (default, 20 ticks = 1 second), seconds
+effect-duration-unit: ticks
+
 # [default-command]
 # Specifies the default aliases and actions added when creating a new command.
 default-command:
@@ -78,4 +83,4 @@ default-command:
 # INTERNAL SETTINGS - DO NOT MODIFY THESE
 # ------------------------------------------------------------------------------
 # 'code' tracks the configuration version for automatic updates.
-code: 12
+code: 13

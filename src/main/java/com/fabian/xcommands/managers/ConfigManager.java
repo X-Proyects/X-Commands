@@ -24,6 +24,7 @@ public class ConfigManager {
     private boolean cachedCheckUpdates;
     private boolean cachedHideMinecraftCommands;
     private boolean cachedHidePluginCommands;
+    private String cachedEffectDurationUnit;
 
     public ConfigManager(XCommands plugin) {
         this.plugin = plugin;
@@ -48,6 +49,8 @@ public class ConfigManager {
         this.cachedCheckUpdates = config.getBoolean("updates.check", true);
         this.cachedHideMinecraftCommands = config.getBoolean("hide-namespaced-commands.hide-minecraft", false);
         this.cachedHidePluginCommands = config.getBoolean("hide-namespaced-commands.hide-plugins", false);
+        String rawEffectUnit = config.getString("effect-duration-unit", "ticks").trim().toLowerCase();
+        this.cachedEffectDurationUnit = rawEffectUnit.equals("seconds") ? "seconds" : "ticks";
 
         validateConfig();
 
@@ -84,6 +87,11 @@ public class ConfigManager {
         if (!config.contains("hide-namespaced-commands")) {
             config.set("hide-namespaced-commands.hide-minecraft", false);
             config.set("hide-namespaced-commands.hide-plugins", false);
+            changed = true;
+        }
+
+        if (!config.contains("effect-duration-unit")) {
+            config.set("effect-duration-unit", "ticks");
             changed = true;
         }
 
@@ -196,6 +204,20 @@ public class ConfigManager {
      */
     public boolean isHidePluginCommands() {
         return cachedHidePluginCommands;
+    }
+
+    /**
+     * Gets the configured unit for [EFFECT] durations ("ticks" or "seconds")
+     */
+    public String getEffectDurationUnit() {
+        return cachedEffectDurationUnit;
+    }
+
+    /**
+     * Returns true if [EFFECT] durations are configured in seconds instead of ticks
+     */
+    public boolean isEffectDurationSeconds() {
+        return "seconds".equalsIgnoreCase(cachedEffectDurationUnit);
     }
 
     /**

@@ -42,6 +42,29 @@ public class CommandManager {
     // Cached reflection field
     private Field knownCommandsField;
     private final Map<String, Object> commandTimers = new ConcurrentHashMap<>(); // Object to store BukkitTask or ScheduledTask
+    private final Map<String, DeactivatableHelpTopic> registeredHelpTopics = new ConcurrentHashMap<>();
+
+    private static class DeactivatableHelpTopic extends HelpTopic {
+        private volatile boolean active = true;
+        private final String amendedPermission;
+
+        DeactivatableHelpTopic(String cmdName, String desc, String perm) {
+            this.name = "/" + cmdName;
+            this.shortText = desc;
+            this.fullText = desc;
+            this.amendedPermission = perm;
+        }
+
+        void deactivate() {
+            this.active = false;
+        }
+
+        @Override
+        public boolean canSee(org.bukkit.command.CommandSender sender) {
+            if (!active) return false;
+            return amendedPermission == null || amendedPermission.isEmpty() || sender.hasPermission(amendedPermission);
+        }
+    }
 
     public CommandManager(XCommands plugin) {
         this.plugin = plugin;
@@ -50,9 +73,7 @@ public class CommandManager {
     }
 
     public void clearPlayerCooldowns(java.util.UUID uuid) {
-        for (CustomCommandExecutor executor : customCommands.values()) {
-            executor.clearCooldown(uuid);
-        }
+        plugin.getCooldownManager().clearPlayerCooldowns(uuid);
     }
 
     /**
@@ -114,7 +135,22 @@ public class CommandManager {
             }
         }
 
-        // Load all command files
+        // Load legacy 'comands' folder first if both exist (modern 'commands' overrides on conflict)
+        if (oldFolder.exists() && oldFolder.isDirectory()) {
+            File[] legacyFiles = oldFolder.listFiles((dir, name) -> name.endsWith(".yml"));
+            if (legacyFiles != null) {
+                for (File file : legacyFiles) {
+                    try {
+                        loadCommand(file);
+                    } catch (Exception e) {
+                        plugin.logError("Critical error loading legacy command file: " + file.getName());
+                        e.printStackTrace();
+                    }
+                }
+            }
+        }
+
+        // Load all command files from modern 'commands' folder
         File[] files = commandsFolder.listFiles((dir, name) -> name.endsWith(".yml"));
         if (files != null) {
             for (File file : files) {
@@ -250,20 +286,9 @@ public class CommandManager {
                     ? executor.getDescription()
                     : "Custom command from X-Commands";
             final String perm = executor.getPermission();
-            
-            HelpTopic topic = new HelpTopic() {
-                {
-                    this.name = "/" + cmdName;
-                    this.shortText = desc;
-                    this.fullText = desc;
-                    this.amendedPermission = perm;
-                }
 
-                @Override
-                public boolean canSee(org.bukkit.command.CommandSender sender) {
-                    return amendedPermission == null || amendedPermission.isEmpty() || sender.hasPermission(amendedPermission);
-                }
-            };
+            DeactivatableHelpTopic topic = new DeactivatableHelpTopic(cmdName, desc, perm);
+            registeredHelpTopics.put(cmdName, topic);
             Bukkit.getHelpMap().addTopic(topic);
         } catch (Exception ignored) {
             // Some server implementations may not support this
@@ -374,7 +399,7 @@ public class CommandManager {
                 plugin.logWarning("Could not create commands folder!");
             }
 
-            File commandFile = new File(commandsFolder, commandName + ".yml");
+            File commandFile = new File(commandsFolder, commandName.toLowerCase() + ".yml");
             try (BufferedWriter writer = new BufferedWriter(new FileWriter(commandFile, StandardCharsets.UTF_8))) {
                 writer.write(content);
             }
@@ -426,43 +451,38 @@ public class CommandManager {
 
         // Remove from memory immediately
         customCommands.remove(commandName.toLowerCase());
+        dirtyCommands.remove(commandName.toLowerCase());
         stopTimer(commandName);
 
         // Clear cooldowns for this command to prevent memory leak
         plugin.getCooldownManager().clearCooldowns(commandName);
 
-        // Async file deletion
+        // Unregister from Bukkit, knownCommands, and HelpMap cleanly
+        unregisterCommand(commandName);
+        if (plugin.getCommandInterceptorListener() != null) {
+            plugin.getCommandInterceptorListener().rebuildAliasLookup();
+        }
+        refreshCommands();
+
+        // Async file deletion (check both lowercase and original-case filenames in commands/ and legacy comands/)
         String originalName = executor.getOriginalName();
         SchedulerUtil.runTaskAsynchronously(plugin, () -> {
-            File commandFile = new File(new File(plugin.getDataFolder(), "commands"), (originalName != null ? originalName : commandName) + ".yml");
-            if (commandFile.exists()) {
-                commandFile.delete();
+            String baseName = originalName != null ? originalName : commandName;
+            File commandsFolder = new File(plugin.getDataFolder(), "commands");
+            File legacyFolder = new File(plugin.getDataFolder(), "comands");
+            File[] candidates = new File[] {
+                new File(commandsFolder, baseName.toLowerCase() + ".yml"),
+                new File(commandsFolder, baseName + ".yml"),
+                new File(commandsFolder, commandName.toLowerCase() + ".yml"),
+                new File(legacyFolder, baseName.toLowerCase() + ".yml"),
+                new File(legacyFolder, baseName + ".yml")
+            };
+            for (File f : candidates) {
+                if (f.exists()) {
+                    f.delete();
+                }
             }
         });
-
-        // Unregister from Bukkit
-        if (commandMap != null) {
-            try {
-                Command command = commandMap.getCommand(commandName.toLowerCase());
-                if (command != null) {
-                    command.unregister(commandMap);
-
-                    // Remove from known commands map using cached reflection field
-                    try {
-                        if (knownCommandsField != null) {
-                            @SuppressWarnings("unchecked")
-                            Map<String, Command> knownCommands = (Map<String, Command>) knownCommandsField.get(commandMap);
-                            knownCommands.remove(commandName.toLowerCase());
-                            knownCommands.remove("xcommands:" + commandName.toLowerCase());
-                        }
-                    } catch (Exception e1) {
-                        // Ignore if failed, as it might be version dependent
-                    }
-                }
-            } catch (Exception e) {
-                plugin.logWarning("Error unregistering command " + commandName + ": " + e.getMessage());
-            }
-        }
 
         return true;
     }
@@ -558,45 +578,52 @@ public class CommandManager {
         } else if (path.equals("material")) {
             executor.setMaterial(value.toString().toUpperCase());
             markDirty(commandName);
+        } else if (path.equals("world")) {
+            executor.setWorld(value.toString());
+            markDirty(commandName);
+        } else if (path.equals("displayname")) {
+            executor.setDisplayName(value.toString());
+            markDirty(commandName);
         }
 
         return commandName;
     }
 
     private void renameCommand(String oldName, String newName) {
-        // This is tricky in memory. We need to remove old, add new.
         CustomCommandExecutor executor = customCommands.remove(oldName.toLowerCase());
         if (executor != null) {
-            // Unregister old command from Bukkit to avoid duplication
+            // Unregister old command from Bukkit and clear its old cooldowns
             unregisterCommand(oldName);
-            
             stopTimer(oldName);
-            // Update internal name
-            executor.setCommandName(newName);
-            // Also update display name default to &bName
-            executor.setDisplayName("&b" + newName);
+            plugin.getCooldownManager().clearCooldowns(oldName);
 
-            customCommands.put(newName.toLowerCase(), executor);
-            
-            // Transfer dirty status
-            if (dirtyCommands.remove(oldName.toLowerCase())) {
-                markDirty(newName);
-            } else {
-                markDirty(newName); // Renaming itself is a change
+            String oldDisplayName = executor.getDisplayName();
+            executor.setCommandName(newName);
+            // Only update display-name if it was unset or still matched the old default
+            if (oldDisplayName == null || oldDisplayName.isEmpty() || oldDisplayName.equalsIgnoreCase("&b" + oldName)) {
+                executor.setDisplayName("&b" + newName);
             }
 
-            // Re-register Bukkit command
-            registerCommand(newName, executor);
-            startTimer(newName, executor);
+            customCommands.put(newName.toLowerCase(), executor);
+
+            // Transfer dirty status
+            dirtyCommands.remove(oldName.toLowerCase());
+            markDirty(newName);
+
+            // Re-register Bukkit command only if command registration is enabled
+            if (executor.isRegistered()) {
+                registerCommand(newName, executor);
+                startTimer(newName, executor);
+            }
+            if (plugin.getCommandInterceptorListener() != null) {
+                plugin.getCommandInterceptorListener().rebuildAliasLookup();
+            }
             refreshCommands();
         }
     }
 
     /**
      * Saves the command from memory to disk asynchronously
-     */
-    /**
-     * Saves the command preserving comments using "Smart Edit"
      */
     public void saveCommand(String commandName) {
         CustomCommandExecutor executor = customCommands.get(commandName.toLowerCase());
@@ -606,17 +633,22 @@ public class CommandManager {
         SchedulerUtil.runTaskAsynchronously(plugin, () -> {
             try {
                 File commandsFolder = new File(plugin.getDataFolder(), "commands");
+                if (!commandsFolder.exists()) {
+                    commandsFolder.mkdirs();
+                }
                 String currentName = executor.getCommandName();
                 String originalName = executor.getOriginalName();
 
-                // 1. Handle Rename
-                if (originalName != null && !originalName.equalsIgnoreCase(currentName)) {
-                    File oldFile = new File(commandsFolder, originalName.toLowerCase() + ".yml");
-                    File newFile = new File(commandsFolder, currentName.toLowerCase() + ".yml");
-                    if (oldFile.exists()) {
-                        if (!oldFile.renameTo(newFile)) {
+                // 1. Handle Rename or legacy case-mismatched filename
+                if (originalName != null) {
+                    File targetFile = new File(commandsFolder, currentName.toLowerCase() + ".yml");
+                    File oldLowerFile = new File(commandsFolder, originalName.toLowerCase() + ".yml");
+                    File oldExactFile = new File(commandsFolder, originalName + ".yml");
+                    File oldFile = oldExactFile.exists() ? oldExactFile : oldLowerFile;
+                    if (oldFile.exists() && !oldFile.equals(targetFile)) {
+                        if (!oldFile.renameTo(targetFile)) {
                             try {
-                                java.nio.file.Files.copy(oldFile.toPath(), newFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                                java.nio.file.Files.copy(oldFile.toPath(), targetFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                                 oldFile.delete();
                             } catch (java.io.IOException ioe) {
                                 plugin.logError("Failed to rename command file: " + ioe.getMessage());
@@ -644,7 +676,7 @@ public class CommandManager {
                 // Finalize updates on the Main Thread to ensure thread safety with Bukkit API
                 SchedulerUtil.runTask(plugin, () -> {
                     if (!plugin.isEnabled()) return;
-                    executor.setOriginalName(currentName);
+                    executor.setOriginalName(currentName.toLowerCase());
                     dirtyCommands.remove(currentName.toLowerCase());
                     syncRegistration(currentName);
                     // Refresh commands for all online players so tab-complete updates immediately
@@ -670,6 +702,9 @@ public class CommandManager {
             } else {
                 stopTimer(commandName);
             }
+            if (plugin.getCommandInterceptorListener() != null) {
+                plugin.getCommandInterceptorListener().rebuildAliasLookup();
+            }
         }
     }
 
@@ -679,10 +714,20 @@ public class CommandManager {
      */
     public void reloadCommand(String commandName) {
         CustomCommandExecutor executor = customCommands.get(commandName.toLowerCase());
-        String fileName = (executor != null) ? executor.getOriginalName() : commandName;
+        String fileName = (executor != null && executor.getOriginalName() != null) ? executor.getOriginalName() : commandName;
 
         File commandsFolder = new File(plugin.getDataFolder(), "commands");
-        File commandFile = new File(commandsFolder, fileName + ".yml");
+        File legacyFolder = new File(plugin.getDataFolder(), "comands");
+        File commandFile = new File(commandsFolder, fileName.toLowerCase() + ".yml");
+        if (!commandFile.exists()) {
+            commandFile = new File(commandsFolder, fileName + ".yml");
+        }
+        if (!commandFile.exists() && legacyFolder.exists()) {
+            commandFile = new File(legacyFolder, fileName.toLowerCase() + ".yml");
+            if (!commandFile.exists()) {
+                commandFile = new File(legacyFolder, fileName + ".yml");
+            }
+        }
 
         if (commandFile.exists()) {
             // Unregister and stop timer first to clear live state
@@ -700,6 +745,9 @@ public class CommandManager {
             
             // Clear dirty flag for the name loaded from disk
             dirtyCommands.remove(fileName.toLowerCase());
+            if (plugin.getCommandInterceptorListener() != null) {
+                plugin.getCommandInterceptorListener().rebuildAliasLookup();
+            }
             
             // Refresh commands for all online players
             refreshCommands();
@@ -754,6 +802,12 @@ public class CommandManager {
     private void unregisterCommand(String commandName) {
         DebugLogger.debug("Unregistering command: " + commandName);
         stopTimer(commandName);
+
+        DeactivatableHelpTopic helpTopic = registeredHelpTopics.remove(commandName.toLowerCase());
+        if (helpTopic != null) {
+            helpTopic.deactivate();
+        }
+
         if (commandMap == null) {
             return;
         }

@@ -35,10 +35,14 @@ public class GiveAction implements Action {
             ItemStack item = new ItemStack(material, amount);
 
             if (parts.length > 2) {
-                org.bukkit.inventory.meta.ItemMeta meta = item.getItemMeta();
-                if (meta != null) {
-                    com.fabian.xcommands.utils.CompatibilityUtils.setDisplayName(meta, parts[2].trim());
-                    item.setItemMeta(meta);
+                String customName = parts[2].trim();
+                if (!customName.isEmpty()) {
+                    customName = com.fabian.xcommands.utils.PlaceholderUtils.replacePlaceholders(customName, player);
+                    org.bukkit.inventory.meta.ItemMeta meta = item.getItemMeta();
+                    if (meta != null) {
+                        com.fabian.xcommands.utils.CompatibilityUtils.setDisplayName(meta, customName);
+                        item.setItemMeta(meta);
+                    }
                 }
             }
 

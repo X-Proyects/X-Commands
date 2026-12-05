@@ -32,8 +32,8 @@ actions:
     example: "[SOUND] ENTITY_PLAYER_LEVELUP;1.0;1.2"
 
   EFFECT:
-    description: "Aplica un efecto de poción al jugador."
-    format: "[EFFECT] nombre_efecto;duración_ticks;amplificador"
+    description: "Aplica un efecto de poción al jugador (unidad configurable en config.yml: ticks por defecto, o seconds)."
+    format: "[EFFECT] nombre_efecto;duración;amplificador"
     example: "[EFFECT] SPEED;600;2"
 
   CONSOLE:
@@ -75,7 +75,7 @@ actions:
     example: "[DELAY] 40"
 
   CLOSE:
-    description: "Cierra cualquier menú o inventario abierto."
+    description: "Cierra cualquier menú o inventario abierto (también soporta [CLOSE_INVENTORY])."
     example: "[CLOSE]"
 
   KICK:
@@ -84,9 +84,9 @@ actions:
     example: "[KICK] &cHas sido expulsado por la administración."
 
   PARTICLE:
-    description: "Genera partículas alrededor del jugador."
-    format: "[PARTICLE] nombre_particula x_offset y_offset z_offset cantidad"
-    example: "[PARTICLE] FLAME 0.5 0.5 0.5 10"
+    description: "Genera partículas alrededor del jugador (soporta sintaxis con punto y coma o con espacios)."
+    format: "[PARTICLE] nombre_particula;cantidad;x_offset;y_offset;z_offset  O  [PARTICLE] nombre_particula x_offset y_offset z_offset cantidad"
+    example: "[PARTICLE] FLAME;10;0.5;0.5;0.5"
 
   BUNGEE:
     description: "Envía al jugador a otro servidor en una red BungeeCord."
@@ -108,10 +108,15 @@ actions:
     format: "[VELOCITY] servidor"
     example: "[VELOCITY] lobby"
 
-  SENT_TO:
-    description: "Envía al jugador a cualquier servidor proxy (Bungee/Velocity)."
-    format: "[SENT_TO] servidor"
-    example: "[SENT_TO] skyblock"
+  SEND_TO:
+    description: "Envía al jugador a cualquier servidor proxy via Velocity/Bungee (también soporta [SENT_TO])."
+    format: "[SEND_TO] servidor"
+    example: "[SEND_TO] skyblock"
+
+  GAMEMODE:
+    description: "Cambia el modo de juego del jugador (SURVIVAL, CREATIVE, ADVENTURE, SPECTATOR o 0-3)."
+    format: "[GAMEMODE] modo"
+    example: "[GAMEMODE] CREATIVE"
 
   IF_PERMISSION:
     description: "Condicional: Solo ejecuta la SIGUIENTE acción si el jugador TIENE el permiso."

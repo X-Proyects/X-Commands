@@ -9,7 +9,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Executor for custom commands loaded from YAML files
@@ -30,7 +29,6 @@ public class CustomCommandExecutor implements CommandExecutor {
     private int cooldown;
     private int interval;
     private List<String> aliases;
-    private final java.util.Map<java.util.UUID, Long> cooldowns = new ConcurrentHashMap<>();
 
     public CustomCommandExecutor(XCommands plugin, String commandName, List<String> aliases, String permission,
             String world, List<String> actions, String material, String displayName,
@@ -84,27 +82,19 @@ public class CustomCommandExecutor implements CommandExecutor {
             }
         }
 
-        // Check cooldown
+        // Check cooldown using unified CooldownManager so PlaceholderAPI and reloads stay in sync
         if (player != null && cooldown > 0 && !player.hasPermission("xcommands.bypass.cooldown")) {
-            long lastUsed = cooldowns.getOrDefault(player.getUniqueId(), 0L);
-            long currentTime = System.currentTimeMillis();
-            long remaining = (lastUsed + (cooldown * 1000L)) - currentTime;
+            double remainingSeconds = plugin.getCooldownManager().getRemaining(player.getUniqueId(), commandName);
 
-            if (remaining > 0) {
-                // C4 fix: the message key "command-cooldown" uses the literal "%time%"
-                // placeholder, which java.text.MessageFormat (used by
-                // LanguageManager.getMessage(key, args)) does NOT understand — it
-                // only binds {0}, {1}, ... So the seconds passed below are silently
-                // discarded and the player would otherwise see the literal
-                // "%time%". Substitute the placeholder manually before sending.
-                long secondsRemaining = (remaining / 1000) + 1;
+            if (remainingSeconds > 0) {
+                long secondsRemaining = (long) Math.ceil(remainingSeconds);
                 DebugLogger.debug("Cooldown active for /" + commandName + ": " + player.getName() + " must wait " + secondsRemaining + "s");
                 String message = plugin.getLanguageManager().getMessage("command-cooldown", secondsRemaining);
                 message = message.replace("%time%", Long.toString(secondsRemaining));
                 CompatibilityUtils.sendMessage(player, message);
                 return true;
             }
-            cooldowns.put(player.getUniqueId(), currentTime);
+            plugin.getCooldownManager().setCooldown(player.getUniqueId(), commandName, cooldown);
         }
 
         // Execute actions
@@ -216,6 +206,6 @@ public class CustomCommandExecutor implements CommandExecutor {
     }
 
     public void clearCooldown(java.util.UUID uuid) {
-        cooldowns.remove(uuid);
+        plugin.getCooldownManager().clearCooldown(uuid, commandName);
     }
 }

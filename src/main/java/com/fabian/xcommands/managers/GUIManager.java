@@ -58,10 +58,17 @@ public class GUIManager {
         }
 
         /**
-         * Opens the actions list menu
+         * Opens the actions list menu (default page 0)
          */
         public void openActionsMenu(Player player, String commandName) {
-                actionsMenu.open(player, commandName);
+                actionsMenu.open(player, commandName, 0);
+        }
+
+        /**
+         * Opens the actions list menu on a specific page
+         */
+        public void openActionsMenu(Player player, String commandName, int page) {
+                actionsMenu.open(player, commandName, page);
         }
 
         /**

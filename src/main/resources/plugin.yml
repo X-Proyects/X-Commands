@@ -23,6 +23,9 @@ permissions:
       xcommands.admin.create: true
       xcommands.admin.delete: true
       xcommands.admin.edit: true
+      xcommands.admin.list: true
+      xcommands.admin.info: true
+      xcommands.admin.locate: true
       xcommands.admin.reload: true
       xcommands.admin.update: true
       xcommands.admin.version: true
@@ -39,6 +42,15 @@ permissions:
   xcommands.admin.edit:
     description: Permission to edit commands and actions
     default: op
+  xcommands.admin.list:
+    description: Permission to list custom commands
+    default: op
+  xcommands.admin.info:
+    description: Permission to view custom command details
+    default: op
+  xcommands.admin.locate:
+    description: Permission to view or switch plugin language
+    default: op
   xcommands.admin.reload:
     description: Permission to reload the plugin
     default: op
@@ -50,4 +62,7 @@ permissions:
     default: op
   xcommands.admin.forcemessages:
     description: Permission to force-reload message files
+    default: op
+  xcommands.bypass.cooldown:
+    description: Allows bypassing custom command cooldowns
     default: op

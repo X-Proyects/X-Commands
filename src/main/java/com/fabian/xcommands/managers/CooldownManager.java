@@ -70,6 +70,17 @@ public class CooldownManager {
     }
 
     /**
+     * Clears a player's cooldown for a specific key
+     */
+    public void clearCooldown(UUID uuid, String key) {
+        if (uuid == null || key == null) return;
+        Map<UUID, Long> playerCooldowns = cooldowns.get(key.toLowerCase());
+        if (playerCooldowns != null) {
+            playerCooldowns.remove(uuid);
+        }
+    }
+
+    /**
      * Clears all cooldowns for a player
      */
     public void clearPlayerCooldowns(UUID uuid) {

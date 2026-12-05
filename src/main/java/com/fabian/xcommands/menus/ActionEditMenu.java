@@ -52,7 +52,7 @@ public class ActionEditMenu extends BaseMenu {
         fillBackground(inv);
 
         // Determine if this action takes a value
-        boolean takesValue = !(type.equalsIgnoreCase("IF_OP") || type.equalsIgnoreCase("CLOSE") || type.equals("[") || type.equals("]"));
+        boolean takesValue = !(type.equalsIgnoreCase("IF_OP") || type.equalsIgnoreCase("CLOSE") || type.equalsIgnoreCase("CLOSE_INVENTORY") || type.equals("[") || type.equals("]"));
 
         // Preserve '!' prefix for display purposes
         String displayType = action.startsWith("!") ? "!" + type : type;

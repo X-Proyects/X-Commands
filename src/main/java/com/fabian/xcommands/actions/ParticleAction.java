@@ -20,23 +20,49 @@ public class ParticleAction implements Action {
         if (player == null) return;
 
         String params = (String) context.get("params");
-        if (params == null) return;
+        if (params == null || params.trim().isEmpty()) return;
 
-        // C3 fix: ParticleMenu (and the InventoryListener chat-input path) write
-        // the action as "[PARTICLE] type;amount" using the standard ';'
-        // delimiter used across the rest of the action system. Parse on ';'
-        // (not ' ') so the GUI-built action string no longer throws
-        // IllegalArgumentException inside Particle.valueOf("FLAME;10").
-        String[] args = params.split(";");
-        if (args.length < 1) return;
-
+        String trimmed = params.trim();
         try {
-            Particle particle = Particle.valueOf(args[0].trim().toUpperCase());
-            int count = args.length > 1 ? Integer.parseInt(args[1].trim()) : 1;
-            count = Math.min(count, MAX_PARTICLE_COUNT);
-            double offsetX = args.length > 2 ? Double.parseDouble(args[2].trim()) : 0;
-            double offsetY = args.length > 3 ? Double.parseDouble(args[3].trim()) : 0;
-            double offsetZ = args.length > 4 ? Double.parseDouble(args[4].trim()) : 0;
+            Particle particle;
+            int count = 1;
+            double offsetX = 0;
+            double offsetY = 0;
+            double offsetZ = 0;
+
+            if (trimmed.contains(";")) {
+                // GUI / semicolon format: type;count;offsetX;offsetY;offsetZ
+                String[] args = trimmed.split(";");
+                particle = Particle.valueOf(args[0].trim().toUpperCase());
+                if (args.length > 1 && !args[1].trim().isEmpty()) {
+                    count = Integer.parseInt(args[1].trim());
+                }
+                if (args.length > 2 && !args[2].trim().isEmpty()) {
+                    offsetX = Double.parseDouble(args[2].trim());
+                }
+                if (args.length > 3 && !args[3].trim().isEmpty()) {
+                    offsetY = Double.parseDouble(args[3].trim());
+                }
+                if (args.length > 4 && !args[4].trim().isEmpty()) {
+                    offsetZ = Double.parseDouble(args[4].trim());
+                }
+            } else {
+                // Guide / space format: type offsetX offsetY offsetZ count (or: type count / type)
+                String[] args = trimmed.split("\\s+");
+                particle = Particle.valueOf(args[0].trim().toUpperCase());
+                if (args.length == 2) {
+                    count = Integer.parseInt(args[1].trim());
+                } else if (args.length >= 4) {
+                    offsetX = Double.parseDouble(args[1].trim());
+                    offsetY = Double.parseDouble(args[2].trim());
+                    offsetZ = Double.parseDouble(args[3].trim());
+                    if (args.length > 4) {
+                        count = Integer.parseInt(args[4].trim());
+                    }
+                }
+            }
+
+            count = Math.max(1, Math.min(count, MAX_PARTICLE_COUNT));
 
             // Validate offsets against NaN and Infinity
             if (Double.isNaN(offsetX) || Double.isInfinite(offsetX)) offsetX = 0;

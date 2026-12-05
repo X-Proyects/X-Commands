@@ -105,8 +105,13 @@ public class XCommands extends JavaPlugin {
             this.commandManager = new CommandManager(this);
             this.guiManager = new GUIManager(this);
 
-            // Register BungeeCord channel
+            // Register BungeeCord and Velocity proxy channels
             getServer().getMessenger().registerOutgoingPluginChannel(this, "BungeeCord");
+            try {
+                getServer().getMessenger().registerOutgoingPluginChannel(this, "velocity:main");
+            } catch (Exception e) {
+                logWarning("Could not register velocity:main channel, falling back to BungeeCord: " + e.getMessage());
+            }
 
             // Setup Economy
             if (getServer().getPluginManager().getPlugin("Vault") != null) {

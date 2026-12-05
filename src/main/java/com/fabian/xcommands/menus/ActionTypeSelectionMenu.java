@@ -28,7 +28,7 @@ public class ActionTypeSelectionMenu extends BaseMenu {
         String[] types = {
             "MESSAGE", "BROADCAST", "ACTIONBAR", "TITLE", "SOUND", "EFFECT", "GIVE", "TELEPORT", "DELAY", 
             "HEAL", "FEED", "DAMAGE", "CONSOLE", "PLAYER", "KICK", "CLOSE", "PARTICLE", "BUNGEE", 
-            "GIVE_MONEY", "TAKE_MONEY", "VELOCITY", "SENT_TO", "IF_PERMISSION", "IF_CHANCE", "IF_OP", "IF_WORLD", "IF_MONEY", "BRACKET"
+            "GIVE_MONEY", "TAKE_MONEY", "VELOCITY", "SEND_TO", "GAMEMODE", "IF_PERMISSION", "IF_CHANCE", "IF_OP", "IF_WORLD", "IF_MONEY", "BRACKET"
         };
 
         for (int i = 0; i < types.length; i++) {

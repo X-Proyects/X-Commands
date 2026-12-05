@@ -43,8 +43,11 @@ public class EffectMenu extends BaseMenu {
                 lang.getMessage("gui-effect-type-lore", type).split("\\|")));
 
         // Duration (Slot 13)
+        String durationKey = plugin.getConfigManager().isEffectDurationSeconds()
+                ? "gui-effect-duration"
+                : "gui-effect-duration-ticks";
         inv.setItem(13, createItem(Material.CLOCK,
-                lang.getMessage("gui-effect-duration"),
+                lang.getMessage(durationKey),
                 lang.getMessage("gui-effect-duration-lore", duration).split("\\|")));
 
         // Amplifier (Slot 15)

@@ -16,17 +16,21 @@ public class FeedAction implements Action {
         if (player == null) return;
 
         String params = (String) context.get("params");
-        Integer amount = null;
+        Double amount = null;
 
         if (params != null && !params.trim().isEmpty()) {
             try {
-                amount = Integer.parseInt(params.trim());
+                amount = Double.parseDouble(params.trim());
+                if (Double.isNaN(amount) || Double.isInfinite(amount)) {
+                    amount = null;
+                }
             } catch (NumberFormatException ignored) {
             }
         }
 
-        if (amount != null) {
-            player.setFoodLevel(Math.min(MAX_FOOD_LEVEL, player.getFoodLevel() + amount));
+        if (amount != null && amount > 0) {
+            int addFood = Math.max(1, (int) Math.round(amount));
+            player.setFoodLevel(Math.min(MAX_FOOD_LEVEL, player.getFoodLevel() + addFood));
         } else {
             player.setFoodLevel(MAX_FOOD_LEVEL);
             player.setSaturation(20.0f);

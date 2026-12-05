@@ -32,8 +32,8 @@ actions:
     example: "[SOUND] ENTITY_PLAYER_LEVELUP;1.0;1.2"
 
   EFFECT:
-    description: "Applies a potion effect to the player."
-    format: "[EFFECT] effect_name;duration_ticks;amplifier"
+    description: "Applies a potion effect to the player (duration unit configured in config.yml: ticks by default, or seconds)."
+    format: "[EFFECT] effect_name;duration;amplifier"
     example: "[EFFECT] SPEED;600;2"
 
   CONSOLE:
@@ -75,7 +75,7 @@ actions:
     example: "[DELAY] 40"
 
   CLOSE:
-    description: "Closes any open menu or inventory."
+    description: "Closes any open menu or inventory (also supports [CLOSE_INVENTORY])."
     example: "[CLOSE]"
 
   KICK:
@@ -84,9 +84,9 @@ actions:
     example: "[KICK] &cYou have been kicked by the administration."
 
   PARTICLE:
-    description: "Spawns particles around the player."
-    format: "[PARTICLE] particle_name x_offset y_offset z_offset count"
-    example: "[PARTICLE] FLAME 0.5 0.5 0.5 10"
+    description: "Spawns particles around the player (supports semicolon or space syntax)."
+    format: "[PARTICLE] particle_name;count;x_offset;y_offset;z_offset  OR  [PARTICLE] particle_name x_offset y_offset z_offset count"
+    example: "[PARTICLE] FLAME;10;0.5;0.5;0.5"
 
   BUNGEE:
     description: "Sends the player to another server in a BungeeCord network."
@@ -108,10 +108,15 @@ actions:
     format: "[VELOCITY] server"
     example: "[VELOCITY] lobby"
 
-  SENT_TO:
-    description: "Sends the player to any proxy server (Bungee/Velocity)."
-    format: "[SENT_TO] server"
-    example: "[SENT_TO] skyblock"
+  SEND_TO:
+    description: "Sends the player to any proxy server via Velocity/Bungee (also supports [SENT_TO])."
+    format: "[SEND_TO] server"
+    example: "[SEND_TO] skyblock"
+
+  GAMEMODE:
+    description: "Changes the player's game mode (SURVIVAL, CREATIVE, ADVENTURE, SPECTATOR, or 0-3)."
+    format: "[GAMEMODE] mode"
+    example: "[GAMEMODE] CREATIVE"
 
   IF_PERMISSION:
     description: "Conditional: Only executes the NEXT action if the player HAS the permission."

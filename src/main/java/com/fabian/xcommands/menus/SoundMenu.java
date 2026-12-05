@@ -25,7 +25,7 @@ public class SoundMenu extends BaseMenu {
         float pitch = 1.0f;
 
         // Parse format: [SOUND] sound;volume;pitch
-        if (action.startsWith("[SOUND]")) {
+        if (action.toUpperCase().startsWith("[SOUND]")) {
             String params = action.substring(7).trim();
             if (!params.isEmpty()) {
                 String[] parts = params.split(";");
@@ -58,6 +58,9 @@ public class SoundMenu extends BaseMenu {
         inv.setItem(15, createItem(Material.NOTE_BLOCK,
                 lang.getMessage("gui-sound-pitch"),
                 lang.getMessage("gui-sound-pitch-lore", String.valueOf(pitch)).split("\\|")));
+
+        // Confirm Button
+        inv.setItem(26, createItem(Material.LIME_DYE, lang.getMessage("gui-numeric-confirm")));
 
         // Back Button
         addBackButton(inv, 18);

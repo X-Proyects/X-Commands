@@ -77,7 +77,7 @@ public class HealAction implements Action {
             }
         }
 
-        if (amount != null) {
+        if (amount != null && amount > 0) {
             double newHealth = Math.min(maxHealth, player.getHealth() + amount);
             player.setHealth(newHealth);
         } else {

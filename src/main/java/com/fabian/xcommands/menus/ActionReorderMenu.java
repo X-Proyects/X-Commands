@@ -23,12 +23,20 @@ public class ActionReorderMenu extends BaseMenu {
     }
 
     public void open(Player player, String commandName) {
+        open(player, commandName, 0);
+    }
+
+    public void open(Player player, String commandName, int page) {
         CustomCommandExecutor executor = plugin.getCommandManager().getCustomCommands().get(commandName.toLowerCase());
         if (executor == null)
             return;
 
+        List<String> actions = executor.getActions();
+        int totalPages = Math.max(1, (int) Math.ceil(actions.size() / 36.0));
+        page = Math.max(0, Math.min(page, totalPages - 1));
+
         Inventory inv = createInventory(
-                new MenuHolder(MenuType.ACTION_REORDER, commandName, -1),
+                new MenuHolder(MenuType.ACTION_REORDER, commandName, -1, page),
                 54,
                 lang.getMessage("gui-reorder-title", commandName));
 
@@ -38,20 +46,15 @@ public class ActionReorderMenu extends BaseMenu {
             inv.setItem(i, glass);
         }
 
-        // Add actions
-        List<String> actions = executor.getActions();
-        for (int i = 0; i < actions.size() && i < 36; i++) {
-            String action = actions.get(i);
+        // Add actions for the active 36-slot page
+        int start = page * 36;
+        for (int i = 0; i < 36 && (start + i) < actions.size(); i++) {
+            String action = actions.get(start + i);
             Material mat = getActionMaterial(action);
 
             ItemStack item = createItem(mat, "&e" + action,
                     lang.getMessage("gui-reorder-lore").split("\\|"));
 
-            // Store original index in PDC? actually not strictly needed if we just
-            // reconstruct list
-            // But we might want to store the full action string in PDC if lore truncation
-            // is an issue
-            // For now, let's just rely on the item display name or store it in PDC
             ItemMeta meta = item.getItemMeta();
             meta.getPersistentDataContainer().set(
                     new org.bukkit.NamespacedKey(plugin, "action_content"),
@@ -62,16 +65,30 @@ public class ActionReorderMenu extends BaseMenu {
             inv.setItem(i, item);
         }
 
-        // Trash Can
+        // Previous Page (Slot 47)
+        if (page > 0) {
+            inv.setItem(47, createItem(Material.ARROW,
+                    lang.getMessage("gui-main-prev"),
+                    lang.getMessage("gui-main-page", page).split("\\|")));
+        }
+
+        // Trash Can (Slot 49)
         inv.setItem(49, createItem(Material.BARRIER, lang.getMessage("gui-reorder-trash"),
                 lang.getMessage("gui-reorder-trash-lore").split("\\|")));
 
-        // Go to Edit Actions
+        // Next Page (Slot 51)
+        if (page + 1 < totalPages) {
+            inv.setItem(51, createItem(Material.ARROW,
+                    lang.getMessage("gui-main-next"),
+                    lang.getMessage("gui-main-page", page + 2).split("\\|")));
+        }
+
+        // Go to Edit Actions (Slot 53)
         inv.setItem(53, createItem(Material.HOPPER,
                 lang.getMessage("gui-reorder-edit"),
                 lang.getMessage("gui-reorder-edit-lore").split("\\|")));
 
-        // Back/Save Button
+        // Back/Save Button (Slot 45)
         inv.setItem(45, createItem(Material.ARROW, lang.getMessage("gui-back"), lang.getMessage("gui-back-lore")));
 
         smartOpenInventory(player, inv);

@@ -59,6 +59,7 @@ public class EditCommand {
                 
                 // Use the proper renameCommand method which handles unregistration/re-registration
                 plugin.getCommandManager().updateConfigValue(commandName, "name", newName);
+                plugin.getCommandManager().saveCommand(newName);
                 String renameMsg = plugin.getLanguageManager().getMessageWithPrefix("edit-renamed");
                 if (renameMsg.contains("{0}")) renameMsg = renameMsg.replace("{0}", newName);
                 CompatibilityUtils.sendMessage(sender, renameMsg);
@@ -90,7 +91,7 @@ public class EditCommand {
                 break;
 
             case "interval":
-                if (args.length < 4) return sendUsage(sender, "interval <ticks>");
+                if (args.length < 4) return sendUsage(sender, "interval <seconds>");
                 try {
                     int interval = Integer.parseInt(args[3]);
                     cmd.setInterval(Math.max(0, interval));
