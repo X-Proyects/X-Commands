@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 public final class XAPIBootstrapper {
 
     private static final String JAR_NAME = "X-API.jar";
-    private static final String USER_AGENT = "X-Commands-AutoDownloader/3.0 (https://github.com/X-Proyects/X-Commands)";
+    private static final String USER_AGENT = "X-Commands-AutoDownloader/3.1 (https://github.com/X-Proyects/X-Commands)";
     private static final String[] MODRINTH_SLUGS = {"x-api", "xapi"};
     private static final String MODRINTH_VERSION_TEMPLATE =
             "https://api.modrinth.com/v2/project/%s/version?limit=1";

@@ -9,10 +9,10 @@
 
 **Manage your custom commands easily and visually.**
 
-X-Commands v3.0 is a lightweight yet powerful plugin that lets you create, organize, edit, and run custom commands directly from an intuitive paginated GUI or via CLI commands.
+X-Commands v3.1 is a lightweight yet powerful plugin that lets you create, organize, edit, and run custom commands directly from an intuitive paginated GUI or via CLI commands.
 
 ## ✨ Features
-- **🚀 Folia, Paper & Spigot Ready:** Built for modern high-performance servers (1.18.2 - 26.1+).
+- **🚀 Folia, Paper & Spigot Ready:** Built for modern and legacy servers (1.16.5 - 26.3+).
 - **🗂️ GUI Sorting & Pagination:** Sort commands in `/xc -gui` by Name (A-Z), Material Type, Actions Count, Newest First, or Registration Status, with multi-page navigation across command, action, and reorder menus.
 - **🎨 Modern Color Support:** Native support for **MiniMessage**, Gradients, Hex RGB (`&#RRGGBB`), HTML tags, and Legacy (`&`).
 - **🖥 Visual & CLI Management:** Create, rename, and edit command attributes, world restrictions, display names, aliases, and actions visually or from the console.

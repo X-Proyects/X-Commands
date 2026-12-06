@@ -1,8 +1,5 @@
 package com.fabian.xcommands.utils;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -22,8 +19,10 @@ import java.util.regex.Pattern;
  */
 public final class ColorUtils {
 
-    private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
-    private static final LegacyComponentSerializer LEGACY_SERIALIZER = LegacyComponentSerializer.legacySection();
+    private static Object miniMessageInstance = null;
+    private static Method miniDeserializeMethod = null;
+    private static Object legacySerializerInstance = null;
+    private static Method legacySerializeMethod = null;
     private static final Pattern HEX_PATTERN = Pattern.compile("&#([A-Fa-f0-9]{6})");
     private static final Pattern SPIGOT_HEX_PATTERN = Pattern.compile("(?i)&x(&[A-Fa-f0-9]){6}");
 
@@ -36,6 +35,21 @@ public final class ColorUtils {
 
     static {
         try {
+            Class<?> mmClass = Class.forName("net.kyori.adventure.text.minimessage.MiniMessage");
+            Class<?> componentClass = Class.forName("net.kyori.adventure.text.Component");
+            Class<?> lcsClass = Class.forName("net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer");
+
+            miniMessageInstance = mmClass.getMethod("miniMessage").invoke(null);
+            miniDeserializeMethod = mmClass.getMethod("deserialize", String.class);
+            legacySerializerInstance = lcsClass.getMethod("legacySection").invoke(null);
+            legacySerializeMethod = lcsClass.getMethod("serialize", componentClass);
+        } catch (Throwable ignored) {
+            miniMessageInstance = null;
+            miniDeserializeMethod = null;
+            legacySerializerInstance = null;
+            legacySerializeMethod = null;
+        }
+        try {
             Class<?> papiClass = Class.forName("me.clip.placeholderapi.PlaceholderAPI");
             setPlaceholdersMethod = papiClass.getMethod("setPlaceholders", org.bukkit.OfflinePlayer.class, String.class);
             papiAvailable = true;
@@ -45,7 +59,7 @@ public final class ColorUtils {
         try {
             Class.forName("io.papermc.paper.adventure.PaperAudiences");
             paperAdventureAvailable = true;
-        } catch (Exception e) {
+        } catch (Throwable e) {
             paperAdventureAvailable = false;
         }
     }
@@ -64,14 +78,33 @@ public final class ColorUtils {
      */
     public static String translateColors(String text) {
         if (text == null || text.isEmpty()) return text;
-        text = convertLegacyAndHex(text);
-        try {
-            Component component = MINI_MESSAGE.deserialize(text);
-            return LEGACY_SERIALIZER.serialize(component);
-        } catch (Exception e) {
-            // Fallback: plain legacy translation
-            return ChatColor.translateAlternateColorCodes('&', text);
+        if (miniMessageInstance != null && miniDeserializeMethod != null
+                && legacySerializerInstance != null && legacySerializeMethod != null) {
+            String mini = convertLegacyAndHex(text);
+            try {
+                Object component = miniDeserializeMethod.invoke(miniMessageInstance, mini);
+                if (component != null) {
+                    return (String) legacySerializeMethod.invoke(legacySerializerInstance, component);
+                }
+            } catch (Throwable ignored) {
+            }
         }
+        return translateLegacyAndHexOnly(text);
+    }
+
+    private static String translateLegacyAndHexOnly(String text) {
+        Matcher matcher = HEX_PATTERN.matcher(text);
+        StringBuffer buffer = new StringBuffer();
+        while (matcher.find()) {
+            String hex = matcher.group(1);
+            StringBuilder replacement = new StringBuilder("&x");
+            for (int i = 0; i < hex.length(); i++) {
+                replacement.append('&').append(hex.charAt(i));
+            }
+            matcher.appendReplacement(buffer, Matcher.quoteReplacement(replacement.toString()));
+        }
+        matcher.appendTail(buffer);
+        return ChatColor.translateAlternateColorCodes('&', buffer.toString());
     }
 
     /**
@@ -104,17 +137,70 @@ public final class ColorUtils {
     // ──────────────────────────────────────────────────────
 
     /**
+     * Lazy holder so Adventure Component bytecode is only linked if Component APIs are invoked directly.
+     */
+    private static final class AdventureBridge {
+        private static net.kyori.adventure.text.Component format(Player player, String text) {
+            if (text == null || text.isEmpty()) return net.kyori.adventure.text.Component.empty();
+            text = applyPapi(player, text);
+            try {
+                return net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()
+                        .deserialize(convertLegacyAndHex(text));
+            } catch (Throwable ignored) {
+                return net.kyori.adventure.text.Component.text(translateLegacyAndHexOnly(text));
+            }
+        }
+
+        private static net.kyori.adventure.text.Component component(String input) {
+            if (input == null || input.isEmpty()) return net.kyori.adventure.text.Component.empty();
+            try {
+                return net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()
+                        .deserialize(convertLegacyAndHex(input));
+            } catch (Throwable ignored) {
+                return net.kyori.adventure.text.Component.text(translateLegacyAndHexOnly(input));
+            }
+        }
+
+        private static List<net.kyori.adventure.text.Component> componentList(List<String> input) {
+            if (input == null) return new ArrayList<>();
+            List<net.kyori.adventure.text.Component> out = new ArrayList<>(input.size());
+            for (String s : input) out.add(component(s));
+            return out;
+        }
+
+        private static String toLegacyString(net.kyori.adventure.text.Component component) {
+            if (component == null) return "";
+            try {
+                return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+                        .legacySection().serialize(component);
+            } catch (Throwable ignored) {
+                return component.toString();
+            }
+        }
+
+        private static void sendComponent(CommandSender sender, net.kyori.adventure.text.Component component) {
+            if (sender == null || component == null) return;
+            if (paperAdventureAvailable) {
+                try {
+                    Method sendMessageMethod = sender.getClass().getMethod("sendMessage", net.kyori.adventure.text.Component.class);
+                    sendMessageMethod.invoke(sender, component);
+                    return;
+                } catch (Exception ignored) {
+                }
+            }
+            if (sender instanceof Player) {
+                sender.sendMessage(toLegacyString(component));
+            } else {
+                sender.sendMessage(ChatColor.stripColor(toLegacyString(component)));
+            }
+        }
+    }
+
+    /**
      * Formats text with PAPI placeholders and MiniMessage colors, returns Component.
      */
-    public static Component format(Player player, String text) {
-        if (text == null || text.isEmpty()) return Component.empty();
-        text = applyPapi(player, text);
-        text = convertLegacyAndHex(text);
-        try {
-            return MINI_MESSAGE.deserialize(text);
-        } catch (Exception e) {
-            return Component.text(text);
-        }
+    public static net.kyori.adventure.text.Component format(Player player, String text) {
+        return AdventureBridge.format(player, text);
     }
 
     /**
@@ -128,26 +214,22 @@ public final class ColorUtils {
     /**
      * Parses a MiniMessage string into a Component (without PAPI application).
      */
-    public static Component component(String input) {
-        if (input == null || input.isEmpty()) return Component.empty();
-        return MINI_MESSAGE.deserialize(convertLegacyAndHex(input));
+    public static net.kyori.adventure.text.Component component(String input) {
+        return AdventureBridge.component(input);
     }
 
     /**
      * Parses a list of MiniMessage strings into Components.
      */
-    public static List<Component> component(List<String> input) {
-        if (input == null) return new ArrayList<>();
-        List<Component> out = new ArrayList<>(input.size());
-        for (String s : input) out.add(component(s));
-        return out;
+    public static List<net.kyori.adventure.text.Component> component(List<String> input) {
+        return AdventureBridge.componentList(input);
     }
 
     /**
      * Alias of {@link #component(String)}.
      */
-    public static Component miniMessage(String input) {
-        return component(input);
+    public static net.kyori.adventure.text.Component miniMessage(String input) {
+        return AdventureBridge.component(input);
     }
 
     // ──────────────────────────────────────────────────────
@@ -233,9 +315,8 @@ public final class ColorUtils {
     /**
      * Converts a Component to a legacy §-formatted string.
      */
-    public static String toLegacyString(Component component) {
-        if (component == null) return "";
-        return LEGACY_SERIALIZER.serialize(component);
+    public static String toLegacyString(net.kyori.adventure.text.Component component) {
+        return AdventureBridge.toLegacyString(component);
     }
 
     // ──────────────────────────────────────────────────────
@@ -246,22 +327,8 @@ public final class ColorUtils {
      * Sends a Component to a CommandSender.
      * On Paper: native Adventure. On Spigot: fallback to legacy string.
      */
-    public static void sendComponent(CommandSender sender, Component component) {
-        if (sender == null || component == null) return;
-        if (paperAdventureAvailable) {
-            try {
-                java.lang.reflect.Method sendMessageMethod = sender.getClass().getMethod("sendMessage", Component.class);
-                sendMessageMethod.invoke(sender, component);
-                return;
-            } catch (Exception ignored) {
-                // Fall back to legacy for Spigot
-            }
-        }
-        if (sender instanceof Player) {
-            sender.sendMessage(toLegacyString(component));
-        } else {
-            sender.sendMessage(ChatColor.stripColor(toLegacyString(component)));
-        }
+    public static void sendComponent(CommandSender sender, net.kyori.adventure.text.Component component) {
+        AdventureBridge.sendComponent(sender, component);
     }
 
     /**

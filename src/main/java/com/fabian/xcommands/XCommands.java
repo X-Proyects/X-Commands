@@ -68,6 +68,10 @@ public class XCommands extends JavaPlugin {
         DebugLogger.init(this, "X-Commands");
         DebugLogger.setDebug(getConfig().getBoolean("debug", false));
 
+        // Load Adventure / runtime libraries before any config or color usage (essential on Spigot 1.16.5+)
+        DebugLogger.debug("Dependency", "Initializing DependencyManager...");
+        new DependencyManager(this).loadDependencies();
+
         try {
             // Initialize config managers first
             this.configManager = new ConfigManager(this);
@@ -80,10 +84,6 @@ public class XCommands extends JavaPlugin {
             Bukkit.getPluginManager().disablePlugin(this);
             return;
         }
-
-        // Load libraries before anything else
-        DebugLogger.debug("Dependency", "Initializing DependencyManager...");
-        new DependencyManager(this).loadDependencies();
 
         // Initialize remaining managers
         try {
@@ -125,13 +125,16 @@ public class XCommands extends JavaPlugin {
             }
 
             // Register main command
-            var xcCommand = new XCCommand(this);
+            XCCommand xcCommand = new XCCommand(this);
             try {
-                var command = getCommand("xc");
+                org.bukkit.command.PluginCommand command = getCommand("xc");
                 if (command != null) {
                     command.setExecutor(xcCommand);
                     command.setTabCompleter(xcCommand);
-                    getServer().getHelpMap().addTopic(new org.bukkit.help.GenericCommandHelpTopic(command));
+                    try {
+                        getServer().getHelpMap().addTopic(new org.bukkit.help.GenericCommandHelpTopic(command));
+                    } catch (Throwable ignored) {
+                    }
                 } else {
                     logWarning("Failed to register /xc command! It might not be defined in plugin.yml.");
                 }

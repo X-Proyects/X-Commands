@@ -81,9 +81,17 @@ public class CommandManager {
      */
     private void initCommandMap() {
         try {
-            Field field = Bukkit.getServer().getClass().getDeclaredField("commandMap");
-            field.setAccessible(true);
-            commandMap = (CommandMap) field.get(Bukkit.getServer());
+            try {
+                java.lang.reflect.Method getCommandMapMethod = Bukkit.getServer().getClass().getMethod("getCommandMap");
+                commandMap = (CommandMap) getCommandMapMethod.invoke(Bukkit.getServer());
+            } catch (Throwable ignored) {
+            }
+
+            if (commandMap == null) {
+                Field field = Bukkit.getServer().getClass().getDeclaredField("commandMap");
+                field.setAccessible(true);
+                commandMap = (CommandMap) field.get(Bukkit.getServer());
+            }
 
             // Cache knownCommands field if possible
             if (commandMap != null) {
@@ -795,6 +803,11 @@ public class CommandManager {
      */
     public void refreshCommands() {
         SchedulerUtil.runTask(plugin, () -> {
+            try {
+                java.lang.reflect.Method syncMethod = org.bukkit.Bukkit.getServer().getClass().getMethod("syncCommands");
+                syncMethod.invoke(org.bukkit.Bukkit.getServer());
+            } catch (Throwable ignored) {
+            }
             org.bukkit.Bukkit.getOnlinePlayers().forEach(org.bukkit.entity.Player::updateCommands);
         });
     }

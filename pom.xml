@@ -6,7 +6,7 @@
 
     <groupId>com.fabian.xcommands</groupId>
     <artifactId>X-Commands</artifactId>
-    <version>3.0</version>
+    <version>3.1</version>
 
     <url>https://github.com/fabianfamr/X-Commands</url>
     <inceptionYear>2026</inceptionYear>
@@ -32,8 +32,8 @@
     <name>X-Commands</name>
 
     <properties>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
+        <maven.compiler.source>8</maven.compiler.source>
+        <maven.compiler.target>8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <adventure.version>4.14.0</adventure.version>
     </properties>

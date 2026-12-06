@@ -7,7 +7,7 @@
 [SIZE=5][COLOR=#b30000][B]DEPENDENCY[/B][/COLOR][/SIZE] : Requires [URL='https://www.spigotmc.org/resources/x-api-shared-core-library-1-8-8-26-3.140963/']X-API[/URL] (automatically downloaded on startup from Modrinth/SpigotMC if missing).
 
 [SIZE=4][B][COLOR=#f39c12] Description[/COLOR][/B][/SIZE]
-X-Commands is a powerful yet lightweight solution for server owners. Create, edit, organize, and manage custom commands directly from an intuitive [B]GUI menu[/B] or via [B]CLI commands[/B]. [B]Version 3.0[/B] brings GUI command sorting and pagination, [ICODE][GAMEMODE][/ICODE] and [ICODE]velocity:main[/ICODE] support, configurable [ICODE][EFFECT][/ICODE] duration units, unified [ICODE]messages/messages_<lang>.yml[/ICODE] localization, and [B]Full Folia & Paper Support[/B].
+X-Commands is a powerful yet lightweight solution for server owners. Create, edit, organize, and manage custom commands directly from an intuitive [B]GUI menu[/B] or via [B]CLI commands[/B]. [B]Version 3.1[/B] adds full cross-version compatibility from [B]1.16.5 to 26.3+[/B] on top of GUI command sorting and pagination, [ICODE][GAMEMODE][/ICODE] and [ICODE]velocity:main[/ICODE] support, configurable [ICODE][EFFECT][/ICODE] duration units, unified [ICODE]messages/messages_<lang>.yml[/ICODE] localization, and [B]Full Folia & Paper Support[/B].
 
 [SIZE=4][B][COLOR=#3498db] Main Commands[/COLOR][/B][/SIZE]
 
@@ -49,7 +49,7 @@ X-Commands is a powerful yet lightweight solution for server owners. Create, edi
 [*][B]GUI Sorting & Pagination:[/B] Sort commands in [ICODE]/xc -gui[/ICODE] by Name (A-Z), Material Type, Actions Count, Newest First, or Registration Status, with full multi-page support across menus and action reordering.
 [*][B]Modern Colors:[/B] Full support for MiniMessage, Gradients, Hex RGB ([ICODE]&#RRGGBB[/ICODE]), HTML tags, and Legacy ([ICODE]&[/ICODE]).
 [*][B]Unified Languages:[/B] Centralized in [ICODE]messages/messages_<lang>.yml[/ICODE] (EN, ES, PT, RU, JA, plus custom template) and localized in-game guides.
-[*][B]Folia, Paper & Spigot Ready:[/B] Optimized for region-based threading (1.18.2 - 26.1+).
+[*][B]Folia, Paper & Spigot Ready:[/B] Optimized for region-based threading and full compatibility (1.16.5 - 26.3+).
 [*][B]Rich Action & Condition System:[/B] Sequential blocks with [ICODE][GAMEMODE][/ICODE], [ICODE][TITLE][/ICODE], [ICODE][SOUND][/ICODE], [ICODE][EFFECT][/ICODE] (ticks/seconds configurable), [ICODE][PARTICLE][/ICODE] (semicolon or space syntax), [ICODE][DELAY][/ICODE], Vault Economy, PlaceholderAPI, and Proxy routing ([ICODE][VELOCITY][/ICODE], [ICODE][BUNGEE][/ICODE], [ICODE][SEND_TO][/ICODE]).
 [*][B]Fluid GUI:[/B] Drag-and-drop action reordering, visual action editors, and mouse position persistence.
 [/LIST]

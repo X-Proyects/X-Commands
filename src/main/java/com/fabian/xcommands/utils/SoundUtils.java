@@ -25,6 +25,7 @@ public class SoundUtils {
     private static volatile Object soundsRegistry = null;
     private static volatile Method registryGetMethod = null;
     private static volatile Boolean registryAvailable = null;
+    private static final Map<String, Sound> REGISTRY_NORMALIZED_MAP = new ConcurrentHashMap<>();
 
     static {
         // Map common 1.8 sounds to modern 1.9+ names
@@ -118,11 +119,12 @@ public class SoundUtils {
             sound = tryRegistryLookup(key.split(":")[1]);
         }
 
-        // 4. Last resort: try Sound.valueOf() (works on all versions, for enum-style names)
+        // 4. Last resort: try Sound.valueOf() reflectively (safe across enum in 1.16.5-1.21.2 and interface in 1.21.3-26.3)
         if (sound == null) {
             try {
-                sound = Sound.valueOf(key);
-            } catch (IllegalArgumentException ignored) {
+                Method valueOf = Sound.class.getMethod("valueOf", String.class);
+                sound = (Sound) valueOf.invoke(null, key);
+            } catch (Throwable ignored) {
             }
         }
 
@@ -133,27 +135,63 @@ public class SoundUtils {
 
     /**
      * Looks up a Sound from the Bukkit Registry by name key using reflection.
-     * Converts ENUM_STYLE_NAME to minecraft:enum_style_name format.
-     * Uses cached reflection for Registry.SOUNDS (1.20.5+) with Sound.valueOf() fallback.
+     * Indexes Registry.SOUNDS / SOUND_EVENT (1.20.5 - 26.3) using normalized ENUM_STYLE keys
+     * so sounds with mixed dots/underscores (e.g. block.note_block.pling) match reliably.
      */
     private static Sound tryRegistryLookup(String enumKey) {
-        // Lazy-init reflection for Registry.SOUNDS (1.20.5+)
+        // Lazy-init reflection for Registry.SOUNDS / Registry.SOUND_EVENT (1.20.5 - 26.3)
         if (registryAvailable == null) {
-            try {
-                soundsRegistry = org.bukkit.Registry.class.getField("SOUNDS").get(null);
-                registryGetMethod = soundsRegistry.getClass().getMethod("get", NamespacedKey.class);
-                registryAvailable = true;
-            } catch (Exception e) {
-                soundsRegistry = null;
-                registryGetMethod = null;
-                registryAvailable = false;
-                DebugLogger.debug("SoundUtils: Registry.SOUNDS not available (pre-1.20.5), using Sound.valueOf() fallback");
-                return null;
+            synchronized (SoundUtils.class) {
+                if (registryAvailable == null) {
+                    Object reg = null;
+                    try {
+                        reg = org.bukkit.Registry.class.getField("SOUNDS").get(null);
+                    } catch (Throwable ignored) {
+                    }
+                    if (reg == null) {
+                        try {
+                            reg = org.bukkit.Registry.class.getField("SOUND_EVENT").get(null);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    if (reg != null) {
+                        try {
+                            soundsRegistry = reg;
+                            registryGetMethod = soundsRegistry.getClass().getMethod("get", NamespacedKey.class);
+                            if (reg instanceof Iterable<?>) {
+                                Method getKeyMethod = org.bukkit.Keyed.class.getMethod("getKey");
+                                for (Object entry : (Iterable<?>) reg) {
+                                    if (entry instanceof Sound && entry instanceof org.bukkit.Keyed) {
+                                        NamespacedKey nsKey = (NamespacedKey) getKeyMethod.invoke(entry);
+                                        if (nsKey != null) {
+                                            String normalized = nsKey.getKey().replace('.', '_').replace('/', '_').toUpperCase(Locale.ROOT);
+                                            REGISTRY_NORMALIZED_MAP.putIfAbsent(normalized, (Sound) entry);
+                                        }
+                                    }
+                                }
+                            }
+                            registryAvailable = true;
+                        } catch (Throwable ignored) {
+                            soundsRegistry = null;
+                            registryGetMethod = null;
+                            registryAvailable = false;
+                        }
+                    } else {
+                        registryAvailable = false;
+                        DebugLogger.debug("SoundUtils: Registry.SOUNDS not available (pre-1.20.5), using Sound.valueOf() fallback");
+                        return null;
+                    }
+                }
             }
         }
 
         if (!registryAvailable || soundsRegistry == null || registryGetMethod == null) {
             return null;
+        }
+
+        Sound normalizedMatch = REGISTRY_NORMALIZED_MAP.get(enumKey);
+        if (normalizedMatch != null) {
+            return normalizedMatch;
         }
 
         // Registry keys are lowercase with dots, e.g. "entity.player.levelup"

@@ -48,32 +48,45 @@ public class HealAction implements Action {
 
         Object attribute = null;
 
-        // 1. Try modern Registry (1.20.6+) via reflection — safe for all compile targets
+        // 1. Try modern Registry (1.21.2 - 26.3) via reflection — safe for all compile targets
         if (attribute == null) {
             attribute = tryRegistryAttribute("max_health");
         }
 
-        // 2. Try legacy key name (1.20.6 - 1.21.1 used "generic.max_health")
+        // 2. Try 1.20.6 - 1.21.1 key name ("generic.max_health")
         if (attribute == null) {
-            attribute = tryRegistryAttribute("generic_max_health");
+            attribute = tryRegistryAttribute("generic.max_health");
         }
 
-        // 3. Last resort: deprecated Attribute.valueOf (works on all versions)
+        // 3. Fallback: Attribute.valueOf via reflection (safe if Attribute is enum or interface)
         if (attribute == null) {
             try {
-                attribute = org.bukkit.attribute.Attribute.valueOf("GENERIC_MAX_HEALTH");
-            } catch (Exception ignored) {
+                Method valueOf = org.bukkit.attribute.Attribute.class.getMethod("valueOf", String.class);
+                attribute = valueOf.invoke(null, "GENERIC_MAX_HEALTH");
+            } catch (Throwable ignored) {
             }
         }
 
         double maxHealth = DEFAULT_MAX_HEALTH;
+        boolean resolvedHealth = false;
         if (attribute != null) {
             try {
                 org.bukkit.attribute.AttributeInstance instance = player.getAttribute((org.bukkit.attribute.Attribute) attribute);
                 if (instance != null) {
                     maxHealth = instance.getValue();
+                    resolvedHealth = true;
                 }
-            } catch (ClassCastException ignored) {
+            } catch (Throwable ignored) {
+            }
+        }
+        if (!resolvedHealth) {
+            try {
+                @SuppressWarnings("deprecation")
+                double legacyMax = player.getMaxHealth();
+                if (legacyMax > 0) {
+                    maxHealth = legacyMax;
+                }
+            } catch (Throwable ignored) {
             }
         }
 

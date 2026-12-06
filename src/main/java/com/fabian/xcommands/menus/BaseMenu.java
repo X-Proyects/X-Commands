@@ -127,9 +127,9 @@ public abstract class BaseMenu {
     }
 
     protected void smartOpenInventory(org.bukkit.entity.Player player, Inventory newInv) {
-        Inventory currentInv = player.getOpenInventory().getTopInventory();
+        Inventory currentInv = CompatibilityUtils.getOpenTopInventory(player);
         
-        if (currentInv.getHolder() instanceof MenuHolder && 
+        if (currentInv != null && currentInv.getHolder() instanceof MenuHolder && 
             newInv.getHolder() instanceof MenuHolder &&
             currentInv.getSize() == newInv.getSize()) {
             

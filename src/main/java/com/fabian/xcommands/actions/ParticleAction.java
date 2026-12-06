@@ -22,6 +22,7 @@ public class ParticleAction implements Action {
 
     private static final int MAX_PARTICLE_COUNT = 1000;
     private static final Map<String, String> LEGACY_PARTICLE_MAP = new HashMap<>();
+    private static final Map<String, String> MODERN_TO_LEGACY_MAP = new HashMap<>();
 
     static {
         // Legacy pre-1.20.5 -> modern 1.20.5+ Particle enum names
@@ -58,8 +59,15 @@ public class ParticleAction implements Action {
         LEGACY_PARTICLE_MAP.put("WATER_DROP", "RAIN");
         LEGACY_PARTICLE_MAP.put("MOB_APPEARANCE", "ELDER_GUARDIAN");
         LEGACY_PARTICLE_MAP.put("TOTEM", "TOTEM_OF_UNDYING");
+
+        for (Map.Entry<String, String> entry : LEGACY_PARTICLE_MAP.entrySet()) {
+            if (!MODERN_TO_LEGACY_MAP.containsKey(entry.getValue())) {
+                MODERN_TO_LEGACY_MAP.put(entry.getValue(), entry.getKey());
+            }
+        }
     }
 
+    @SuppressWarnings("unchecked")
     public static Particle resolveParticle(String name) {
         if (name == null || name.trim().isEmpty()) {
             return null;
@@ -78,6 +86,25 @@ public class ParticleAction implements Action {
                 return Particle.valueOf(mapped);
             } catch (IllegalArgumentException ignored) {
             }
+        }
+        String reverseMapped = MODERN_TO_LEGACY_MAP.get(key);
+        if (reverseMapped != null) {
+            try {
+                return Particle.valueOf(reverseMapped);
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        // Fallback: Registry.PARTICLE_TYPE (1.20.5 - 26.3)
+        try {
+            org.bukkit.Registry<Particle> registry = (org.bukkit.Registry<Particle>) org.bukkit.Registry.class.getField("PARTICLE_TYPE").get(null);
+            org.bukkit.NamespacedKey nsKey = org.bukkit.NamespacedKey.minecraft(key.toLowerCase(Locale.ROOT));
+            Particle p = registry.get(nsKey);
+            if (p != null) return p;
+            if (mapped != null) {
+                p = registry.get(org.bukkit.NamespacedKey.minecraft(mapped.toLowerCase(Locale.ROOT)));
+                if (p != null) return p;
+            }
+        } catch (Throwable ignored) {
         }
         return null;
     }
@@ -175,6 +202,13 @@ public class ParticleAction implements Action {
         }
         if (dataType == Integer.class) {
             return 0;
+        }
+        if ("org.bukkit.Particle$DustTransition".equals(dataType.getName())) {
+            try {
+                return dataType.getConstructor(Color.class, Color.class, float.class)
+                        .newInstance(Color.RED, Color.BLUE, 1.0f);
+            } catch (Throwable ignored) {
+            }
         }
         return null;
     }

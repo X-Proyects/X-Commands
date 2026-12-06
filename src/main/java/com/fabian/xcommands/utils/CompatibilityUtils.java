@@ -15,6 +15,15 @@ import java.lang.reflect.Method;
 public class CompatibilityUtils {
 
     private static volatile Boolean isPaper = null;
+    private static volatile Method eventGetViewMethod = null;
+    private static volatile Method playerGetOpenInventoryMethod = null;
+    private static volatile Method viewGetTopInventoryMethod = null;
+    private static volatile Method viewGetCursorMethod = null;
+    private static volatile Method viewSetCursorMethod = null;
+    private static volatile Method playerKickComponentMethod = null;
+    private static volatile Method legacySectionMethod = null;
+    private static volatile Method legacyDeserializeMethod = null;
+    private static volatile Boolean playerKickChecked = false;
 
     /**
      * Checks if the server is running Paper (for Adventure API support).
@@ -348,5 +357,132 @@ public class CompatibilityUtils {
             } catch (Exception ignored) {}
         }
         return plugin.getDescription().getVersion();
+    }
+
+    /**
+     * Kicks a player with Adventure Component on Paper or legacy String on Spigot (1.16.5 - 26.3).
+     */
+    public static void kickPlayer(Player player, String reason) {
+        if (player == null) return;
+        String translated = ColorUtils.translate(reason == null ? "" : reason);
+
+        if (!playerKickChecked) {
+            synchronized (CompatibilityUtils.class) {
+                if (!playerKickChecked) {
+                    try {
+                        Class<?> componentClass = Class.forName("net.kyori.adventure.text.Component");
+                        playerKickComponentMethod = Player.class.getMethod("kick", componentClass);
+                        Class<?> lcsClass = Class.forName("net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer");
+                        legacySectionMethod = lcsClass.getMethod("legacySection");
+                        Object serializer = legacySectionMethod.invoke(null);
+                        legacyDeserializeMethod = serializer.getClass().getMethod("deserialize", String.class);
+                    } catch (Throwable ignored) {
+                        playerKickComponentMethod = null;
+                    }
+                    playerKickChecked = true;
+                }
+            }
+        }
+
+        if (playerKickComponentMethod != null && legacySectionMethod != null && legacyDeserializeMethod != null) {
+            try {
+                Object serializer = legacySectionMethod.invoke(null);
+                Object component = legacyDeserializeMethod.invoke(serializer, translated);
+                playerKickComponentMethod.invoke(player, component);
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
+
+        player.kickPlayer(translated);
+    }
+
+    /**
+     * Safely obtains the InventoryView object without linking to InventoryView as class vs interface (1.16.5 - 26.3).
+     */
+    public static Object getView(org.bukkit.event.inventory.InventoryEvent event) {
+        if (event == null) return null;
+        try {
+            if (eventGetViewMethod == null) {
+                eventGetViewMethod = org.bukkit.event.inventory.InventoryEvent.class.getMethod("getView");
+            }
+            return eventGetViewMethod.invoke(event);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Safely gets the top inventory of an InventoryEvent (avoids IncompatibleClassChangeError on 1.21 - 26.3).
+     */
+    public static Inventory getTopInventory(org.bukkit.event.inventory.InventoryEvent event) {
+        if (event == null) return null;
+        Object view = getView(event);
+        Inventory top = getTopInventory(view);
+        return top != null ? top : event.getInventory();
+    }
+
+    /**
+     * Safely gets the top inventory from an InventoryView instance via reflection.
+     */
+    public static Inventory getTopInventory(Object view) {
+        if (view == null) return null;
+        try {
+            if (viewGetTopInventoryMethod == null) {
+                viewGetTopInventoryMethod = Class.forName("org.bukkit.inventory.InventoryView").getMethod("getTopInventory");
+            }
+            return (Inventory) viewGetTopInventoryMethod.invoke(view);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Safely gets the top inventory currently open for a player (1.16.5 - 26.3).
+     */
+    public static Inventory getOpenTopInventory(Player player) {
+        if (player == null) return null;
+        try {
+            if (playerGetOpenInventoryMethod == null) {
+                playerGetOpenInventoryMethod = org.bukkit.entity.HumanEntity.class.getMethod("getOpenInventory");
+            }
+            Object view = playerGetOpenInventoryMethod.invoke(player);
+            return getTopInventory(view);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Safely gets the cursor item from an InventoryView or event (1.16.5 - 26.3).
+     */
+    public static org.bukkit.inventory.ItemStack getViewCursor(Object view) {
+        if (view == null) return null;
+        try {
+            if (viewGetCursorMethod == null) {
+                viewGetCursorMethod = Class.forName("org.bukkit.inventory.InventoryView").getMethod("getCursor");
+            }
+            return (org.bukkit.inventory.ItemStack) viewGetCursorMethod.invoke(view);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Safely sets the cursor item on an InventoryView or event (1.16.5 - 26.3).
+     */
+    public static void setViewCursor(org.bukkit.event.inventory.InventoryEvent event, org.bukkit.inventory.ItemStack item) {
+        setViewCursor(getView(event), item);
+    }
+
+    public static void setViewCursor(Object view, org.bukkit.inventory.ItemStack item) {
+        if (view == null) return;
+        try {
+            if (viewSetCursorMethod == null) {
+                viewSetCursorMethod = Class.forName("org.bukkit.inventory.InventoryView").getMethod("setCursor", org.bukkit.inventory.ItemStack.class);
+            }
+            viewSetCursorMethod.invoke(view, item);
+        } catch (Throwable ignored) {
+        }
     }
 }

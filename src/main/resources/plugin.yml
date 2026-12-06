@@ -1,7 +1,7 @@
 name: X-Commands
-version: 3.0
+version: 3.1
 main: com.fabian.xcommands.XCommands
-api-version: 1.18
+api-version: 1.16
 folia-supported: true
 authors: [Fabian]
 description: "You can create custom commands with an interactive GUI."

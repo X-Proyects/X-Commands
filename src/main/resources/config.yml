@@ -21,7 +21,7 @@
 #   - Vault economy integration for paid commands
 #   - PlaceholderAPI expansion with command-related placeholders
 #
-# Supported versions: 1.18.2 - 26.1+ (Paper, Spigot, Folia)
+# Supported versions: 1.16.5 - 26.3+ (Paper, Spigot, Folia)
 
 # [language]
 # Specifies the language file to be used for all plugin messages.

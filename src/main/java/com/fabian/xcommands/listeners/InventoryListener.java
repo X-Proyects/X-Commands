@@ -16,6 +16,7 @@ import com.fabian.xcommands.menus.SoundMenu;
 import com.fabian.xcommands.menus.GamemodeMenu;
 import com.fabian.xcommands.menus.MenuHolder;
 import com.fabian.xcommands.menus.MenuHolder.MenuType;
+import com.fabian.xcommands.utils.CompatibilityUtils;
 import com.fabian.xcommands.utils.SoundUtils;
 import com.fabian.xapi.scheduler.SchedulerUtil;
 import org.bukkit.Bukkit;
@@ -180,7 +181,7 @@ public class InventoryListener implements Listener {
         event.setCancelled(true);
 
         // Guard against clicks in the player's own bottom inventory triggering menu buttons
-        if (event.getClickedInventory() == null || event.getClickedInventory() != event.getView().getTopInventory()) {
+        if (event.getClickedInventory() == null || event.getClickedInventory() != CompatibilityUtils.getTopInventory(event)) {
             return;
         }
 
@@ -345,7 +346,7 @@ public class InventoryListener implements Listener {
             case 13: // Registration Toggle
                 scheduleTransition(player, () -> {
                     plugin.getCommandManager().toggleCommandRegistration(cmdName);
-                    player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 1, 1);
+                    SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
                     plugin.getGUIManager().openCommandEditMenu(player, cmdName);
                 });
                 break;
@@ -1358,7 +1359,7 @@ public class InventoryListener implements Listener {
     @SuppressWarnings("deprecation")
     private void handleActionReorderMenu(InventoryClickEvent event, Player player, ItemStack clicked, MenuHolder holder) {
         // Block interaction with anything other than the top inventory
-        if (event.getClickedInventory() != event.getView().getTopInventory()) {
+        if (event.getClickedInventory() != CompatibilityUtils.getTopInventory(event)) {
             event.setCancelled(true);
             return;
         }
@@ -1370,13 +1371,13 @@ public class InventoryListener implements Listener {
         // Auto-shift items to the right on Shift+Right-Click
         if (event.getClick() == org.bukkit.event.inventory.ClickType.SHIFT_RIGHT && slot >= 0 && slot < 36) {
             event.setCancelled(true);
-            org.bukkit.inventory.Inventory topInv = event.getView().getTopInventory();
+            org.bukkit.inventory.Inventory topInv = CompatibilityUtils.getTopInventory(event);
             
             // Check if last slot is empty
             ItemStack lastItem = topInv.getItem(35);
             if (lastItem != null && lastItem.getType() != Material.AIR) {
                 // Cannot shift, it would delete the last item
-                player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_VILLAGER_NO, 1, 1);
+                SoundUtils.playSound(player, "ENTITY_VILLAGER_NO", 1.0f, 1.0f);
                 return;
             }
 
@@ -1384,7 +1385,7 @@ public class InventoryListener implements Listener {
                 topInv.setItem(i + 1, topInv.getItem(i));
             }
             topInv.setItem(slot, null);
-            player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 1, 1);
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             return;
         }
 
@@ -1409,8 +1410,8 @@ public class InventoryListener implements Listener {
             // If cursor has an item, delete it
             ItemStack cursor = event.getCursor();
             if (cursor != null && cursor.getType() != Material.AIR) {
-                event.getView().setCursor(null); // Delete item using non-deprecated method
-                player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_LAVA_EXTINGUISH, 1, 1);
+                CompatibilityUtils.setViewCursor(event, null); // Delete item across 1.16.5-26.3
+                SoundUtils.playSound(player, "BLOCK_LAVA_EXTINGUISH", 1.0f, 1.0f);
                 player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-deleted"));
             }
             return;
@@ -1419,8 +1420,8 @@ public class InventoryListener implements Listener {
         // Handle Previous Page (Slot 47) & Next Page (Slot 51)
         if ((slot == 47 || slot == 51) && clicked != null && clicked.getType() == Material.ARROW) {
             event.setCancelled(true);
-            returnCursorToEmptySlot(player, event.getView());
-            saveReorderedActions(player, event.getView().getTopInventory(), cmdName, page);
+            returnCursorToEmptySlot(CompatibilityUtils.getView(event));
+            saveReorderedActions(player, CompatibilityUtils.getTopInventory(event), cmdName, page);
             int targetPage = slot == 47 ? Math.max(0, page - 1) : page + 1;
             scheduleTransition(player, () -> {
                 new ActionReorderMenu(plugin).open(player, cmdName, targetPage);
@@ -1431,8 +1432,8 @@ public class InventoryListener implements Listener {
         // 2. Handle Back Button (Slot 45) -> CommandEditMenu
         if (slot == 45) {
             event.setCancelled(true);
-            returnCursorToEmptySlot(player, event.getView());
-            saveReorderedActions(player, event.getView().getTopInventory(), cmdName, page);
+            returnCursorToEmptySlot(CompatibilityUtils.getView(event));
+            saveReorderedActions(player, CompatibilityUtils.getTopInventory(event), cmdName, page);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openCommandEditMenu(player, cmdName);
             });
@@ -1442,8 +1443,8 @@ public class InventoryListener implements Listener {
         // Handle Hopper (Slot 53) -> ActionsMenu
         if (slot == 53) {
             event.setCancelled(true);
-            returnCursorToEmptySlot(player, event.getView());
-            saveReorderedActions(player, event.getView().getTopInventory(), cmdName, page);
+            returnCursorToEmptySlot(CompatibilityUtils.getView(event));
+            saveReorderedActions(player, CompatibilityUtils.getTopInventory(event), cmdName, page);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionsMenu(player, cmdName);
             });
@@ -1467,29 +1468,31 @@ public class InventoryListener implements Listener {
         event.setCancelled(false);
     }
 
-    private void returnCursorToEmptySlot(Player player, org.bukkit.inventory.InventoryView view) {
-        ItemStack cursor = view.getCursor();
+    private void returnCursorToEmptySlot(Object view) {
+        ItemStack cursor = CompatibilityUtils.getViewCursor(view);
         if (cursor != null && cursor.getType() != Material.AIR) {
-            org.bukkit.inventory.Inventory topInv = view.getTopInventory();
-            for (int i = 0; i < 36; i++) {
-                if (topInv.getItem(i) == null || topInv.getItem(i).getType() == Material.AIR) {
-                    topInv.setItem(i, cursor);
-                    break;
+            org.bukkit.inventory.Inventory topInv = CompatibilityUtils.getTopInventory(view);
+            if (topInv != null) {
+                for (int i = 0; i < 36; i++) {
+                    if (topInv.getItem(i) == null || topInv.getItem(i).getType() == Material.AIR) {
+                        topInv.setItem(i, cursor);
+                        break;
+                    }
                 }
             }
-            view.setCursor(null);
+            CompatibilityUtils.setViewCursor(view, null);
         }
     }
 
     private void handleNumericActionMenu(InventoryClickEvent event, Player player, ItemStack clicked, String cmdName,
             int actionIndex) {
-        if (event.getClickedInventory() != event.getView().getTopInventory()) {
+        if (event.getClickedInventory() != CompatibilityUtils.getTopInventory(event)) {
             return;
         }
 
         // Back button
         if (clicked.getType() == Material.ARROW) {
-            ItemStack centerItem = event.getView().getTopInventory().getItem(13);
+            ItemStack centerItem = CompatibilityUtils.getTopInventory(event).getItem(13);
             String actionType = "";
             if (centerItem != null && centerItem.getItemMeta() != null) {
                 String tag = centerItem.getItemMeta().getPersistentDataContainer()
@@ -1512,7 +1515,7 @@ public class InventoryListener implements Listener {
         // Confirm button
         if (clicked.getType() == Material.LIME_DYE) {
             // Get current value from center item
-            ItemStack centerItem = event.getView().getTopInventory().getItem(13);
+            ItemStack centerItem = CompatibilityUtils.getTopInventory(event).getItem(13);
             if (centerItem != null && centerItem.getItemMeta() != null) {
                 ItemMeta meta = centerItem.getItemMeta();
                 if (meta.getPersistentDataContainer().has(new NamespacedKey(plugin, "numeric_value"),
@@ -1573,7 +1576,7 @@ public class InventoryListener implements Listener {
 
         // Reset button
         if (clicked.getType() == Material.BARRIER) {
-            ItemStack centerItem = event.getView().getTopInventory().getItem(13);
+            ItemStack centerItem = CompatibilityUtils.getTopInventory(event).getItem(13);
             if (centerItem != null && centerItem.getItemMeta() != null) {
                 ItemMeta meta = centerItem.getItemMeta();
                 String actionType = meta.getPersistentDataContainer().get(new NamespacedKey(plugin, "action_type_tag"),
@@ -1584,7 +1587,7 @@ public class InventoryListener implements Listener {
                 com.fabian.xcommands.utils.CompatibilityUtils.setDisplayName(meta,
                         "&e" + actionType + ": &f" + NumericActionMenu.formatNumericValue(actionType, resetVal));
                 centerItem.setItemMeta(meta);
-                event.getView().getTopInventory().setItem(13, centerItem);
+                CompatibilityUtils.getTopInventory(event).setItem(13, centerItem);
                 playNumericFeedback(player, cmdName, actionIndex, actionType, resetVal, 1.0f);
             }
             return;
@@ -1598,7 +1601,7 @@ public class InventoryListener implements Listener {
             if ((isAdd && displayName.startsWith("+")) || (!isAdd && displayName.startsWith("-"))) {
                 try {
                     double delta = Double.parseDouble(displayName.substring(1));
-                    ItemStack centerItem = event.getView().getTopInventory().getItem(13);
+                    ItemStack centerItem = CompatibilityUtils.getTopInventory(event).getItem(13);
                     if (centerItem != null && centerItem.getItemMeta() != null) {
                         ItemMeta meta = centerItem.getItemMeta();
                         double currentValue = meta.getPersistentDataContainer()
@@ -1621,7 +1624,7 @@ public class InventoryListener implements Listener {
                         String displayValue = NumericActionMenu.formatNumericValue(actionType, newValue);
                         com.fabian.xcommands.utils.CompatibilityUtils.setDisplayName(meta, "&e" + actionType + ": &f" + displayValue);
                         centerItem.setItemMeta(meta);
-                        event.getView().getTopInventory().setItem(13, centerItem);
+                        CompatibilityUtils.getTopInventory(event).setItem(13, centerItem);
                         playNumericFeedback(player, cmdName, actionIndex, actionType, newValue, isAdd ? 1.0f : 0.8f);
                     }
                 } catch (NumberFormatException ignored) {
@@ -1650,7 +1653,7 @@ public class InventoryListener implements Listener {
             if ("SOUND_PITCH".equals(actionType)) pitch = (float) newValue;
             SoundUtils.playSound(player, sound, Math.max(0f, Math.min(10f, vol)), Math.max(0.1f, Math.min(2f, pitch)));
         } else {
-            player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 1, defaultPitch);
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, defaultPitch);
         }
     }
 
@@ -1702,7 +1705,7 @@ public class InventoryListener implements Listener {
 
     private void handleTitleMenu(InventoryClickEvent event, Player player, ItemStack clicked, String cmdName,
             int actionIndex) {
-        if (event.getClickedInventory() != event.getView().getTopInventory()) {
+        if (event.getClickedInventory() != CompatibilityUtils.getTopInventory(event)) {
             return;
         }
 
@@ -1823,7 +1826,7 @@ public class InventoryListener implements Listener {
     }
 
     private void handleTeleportMenu(InventoryClickEvent event, Player player, ItemStack clicked, String cmdName, int actionIndex) {
-        if (event.getClickedInventory() != event.getView().getTopInventory()) return;
+        if (event.getClickedInventory() != CompatibilityUtils.getTopInventory(event)) return;
         event.setCancelled(true);
         if (clicked == null || !clicked.hasItemMeta()) return;
         int slot = event.getSlot();
@@ -1863,7 +1866,7 @@ public class InventoryListener implements Listener {
     }
 
     private void handleEffectMenu(InventoryClickEvent event, Player player, ItemStack clicked, String cmdName, int actionIndex) {
-        if (event.getClickedInventory() != event.getView().getTopInventory()) return;
+        if (event.getClickedInventory() != CompatibilityUtils.getTopInventory(event)) return;
         event.setCancelled(true);
         if (clicked == null || !clicked.hasItemMeta()) return;
         int slot = event.getSlot();
@@ -1882,7 +1885,7 @@ public class InventoryListener implements Listener {
     }
 
     private void handleParticleMenu(InventoryClickEvent event, Player player, ItemStack clicked, String cmdName, int actionIndex) {
-        if (event.getClickedInventory() != event.getView().getTopInventory()) return;
+        if (event.getClickedInventory() != CompatibilityUtils.getTopInventory(event)) return;
         event.setCancelled(true);
         if (clicked == null || !clicked.hasItemMeta()) return;
         int slot = event.getSlot();
@@ -1908,7 +1911,7 @@ public class InventoryListener implements Listener {
     }
 
     private void handleSoundMenu(InventoryClickEvent event, Player player, ItemStack clicked, String cmdName, int actionIndex) {
-        if (event.getClickedInventory() != event.getView().getTopInventory()) return;
+        if (event.getClickedInventory() != CompatibilityUtils.getTopInventory(event)) return;
         event.setCancelled(true);
         if (clicked == null || clicked.getType() == Material.AIR) return;
         int slot = event.getSlot();
@@ -1954,7 +1957,7 @@ public class InventoryListener implements Listener {
     }
 
     private void handleGamemodeMenu(InventoryClickEvent event, Player player, ItemStack clicked, String cmdName, int actionIndex) {
-        if (event.getClickedInventory() != event.getView().getTopInventory()) return;
+        if (event.getClickedInventory() != CompatibilityUtils.getTopInventory(event)) return;
         event.setCancelled(true);
         if (clicked == null || !clicked.hasItemMeta()) return;
         int slot = event.getSlot();
@@ -1977,7 +1980,7 @@ public class InventoryListener implements Listener {
             String newAction = "[GAMEMODE] " + selectedMode + (targetPlayer.isEmpty() ? "" : " " + targetPlayer);
             plugin.getCommandManager().editAction(cmdName, actionIndex, newAction);
             plugin.getCommandManager().markDirty(cmdName);
-            player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 1, 1);
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
             scheduleTransition(player, () -> new GamemodeMenu(plugin).open(player, cmdName, actionIndex));
             return;
@@ -1988,7 +1991,7 @@ public class InventoryListener implements Listener {
                 String newAction = "[GAMEMODE] " + currentMode;
                 plugin.getCommandManager().editAction(cmdName, actionIndex, newAction);
                 plugin.getCommandManager().markDirty(cmdName);
-                player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 1, 1);
+                SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
                 player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                 scheduleTransition(player, () -> new GamemodeMenu(plugin).open(player, cmdName, actionIndex));
             } else {
