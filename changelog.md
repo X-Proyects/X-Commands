@@ -9,7 +9,7 @@
 [LIST]
 [*]✨ [B]Full Cross-Version Compatibility (1.16.5 – 26.3)[/B] — Lowered bytecode target to Java 8 and [ICODE]api-version[/ICODE] to [ICODE]1.16[/ICODE] so X-Commands runs cleanly on Java 8 through Java 25+ across Spigot, Paper, and Folia 1.16.5–26.3.
 [*]⚙️ [B]1.20.5 – 26.3+ Reflective API Bridges[/B] — Isolated [ICODE]InventoryView[/ICODE] access in [ICODE]CompatibilityUtils[/ICODE] (preventing [ICODE]IncompatibleClassChangeError[/ICODE]), switched [ICODE]Sound[/ICODE] lookup to normalized [ICODE]Registry.SOUNDS[/ICODE]/[ICODE]SOUND_EVENT[/ICODE] + reflective [ICODE]Sound.valueOf[/ICODE], added bidirectional 1.16.5 ↔ 1.20.5+ [ICODE]PotionEffectType[/ICODE] aliases, fixed [ICODE]HealAction[/ICODE] attribute keys ([ICODE]max_health[/ICODE] / [ICODE]generic.max_health[/ICODE]), added reverse [ICODE]Particle[/ICODE] mapping + [ICODE]Registry.PARTICLE_TYPE[/ICODE], unified [ICODE]Player.kick[/ICODE], and updated [ICODE]CommandManager[/ICODE] reflection.
-[*]⚙️ [B]Offline Spigot 1.16.5+ Safety[/B] — Moved [ICODE]DependencyManager[/ICODE] initialization earlier on startup and guarded [ICODE]ColorUtils[/ICODE] with reflection + legacy/hex fallback when Adventure libraries are unavailable offline.
+[*]⚙️ [B]Offline Spigot 1.16.5+ & Folia Scheduler Safety[/B] — Moved [ICODE]DependencyManager[/ICODE] initialization earlier on startup with [ICODE]XAPI.init[/ICODE] fallback, guarded [ICODE]ColorUtils[/ICODE] with reflection + legacy/hex fallback when Adventure libraries are unavailable offline, and routed global/delayed/timer tasks through Folia [ICODE]GlobalRegionScheduler[/ICODE] and [ICODE]EntityScheduler[/ICODE] in [ICODE]CompatibilityUtils[/ICODE].
 [/LIST]
 
 [CENTER][B][SIZE=6][COLOR=#00BFFF]X-Commands v3.0 - CHANGELOG[/COLOR][/SIZE][/B][/CENTER]
@@ -45,7 +45,7 @@
 ### ✨ Compatibility & Improvements
 - **Full Cross-Version Compatibility (1.16.5 – 26.3)**: Compiled targeting Java 8 bytecode with `api-version: 1.16`, supporting Java 8 through Java 25+ across Spigot, Paper, and Folia 1.16.5–26.3.
 - **1.20.5 – 26.3+ Reflective API Bridges**: Isolated `InventoryView` handling in `CompatibilityUtils` (avoiding `IncompatibleClassChangeError`), normalized `Registry.SOUNDS`/`SOUND_EVENT` lookup + reflective `Sound.valueOf`, added bidirectional 1.16.5 ↔ 1.20.5+ `PotionEffectType` aliases, fixed `HealAction` attribute keys (`max_health` / `generic.max_health`), added reverse `Particle` mapping + `Registry.PARTICLE_TYPE`, unified `Player.kick`, and updated `CommandManager` reflection.
-- **Offline Spigot 1.16.5+ Safety**: Initialized `DependencyManager` before config/language loading and added reflective Adventure + legacy/hex fallbacks in `ColorUtils` when Adventure classes are unavailable offline.
+- **Offline Spigot 1.16.5+ & Folia Scheduler Safety**: Initialized `DependencyManager` before config/language loading (ensuring `XAPI.init` and safe `Throwable` handling), added reflective Adventure + legacy/hex fallbacks in `ColorUtils`, and routed global/delayed/timer tasks through Folia `GlobalRegionScheduler` and `EntityScheduler` in `CompatibilityUtils`.
 
 ---
 

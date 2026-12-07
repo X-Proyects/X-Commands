@@ -24,6 +24,13 @@ public class CompatibilityUtils {
     private static volatile Method legacySectionMethod = null;
     private static volatile Method legacyDeserializeMethod = null;
     private static volatile Boolean playerKickChecked = false;
+    private static volatile Boolean foliaSchedulersChecked = false;
+    private static volatile Object globalRegionScheduler = null;
+    private static volatile Method globalExecuteMethod = null;
+    private static volatile Method globalRunDelayedMethod = null;
+    private static volatile Method globalRunAtFixedRateMethod = null;
+    private static volatile Method entityGetSchedulerMethod = null;
+    private static volatile Method entityRunDelayedMethod = null;
 
     /**
      * Checks if the server is running Paper (for Adventure API support).
@@ -482,6 +489,122 @@ public class CompatibilityUtils {
                 viewSetCursorMethod = Class.forName("org.bukkit.inventory.InventoryView").getMethod("setCursor", org.bukkit.inventory.ItemStack.class);
             }
             viewSetCursorMethod.invoke(view, item);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void ensureFoliaSchedulers() {
+        if (foliaSchedulersChecked) return;
+        synchronized (CompatibilityUtils.class) {
+            if (foliaSchedulersChecked) return;
+            try {
+                if (com.fabian.xapi.scheduler.SchedulerUtil.isFolia()) {
+                    Object server = Bukkit.getServer();
+                    globalRegionScheduler = server.getClass().getMethod("getGlobalRegionScheduler").invoke(server);
+                    if (globalRegionScheduler != null) {
+                        Class<?> grsClass = globalRegionScheduler.getClass();
+                        globalExecuteMethod = grsClass.getMethod("execute", org.bukkit.plugin.Plugin.class, Runnable.class);
+                        globalRunDelayedMethod = grsClass.getMethod("runDelayed", org.bukkit.plugin.Plugin.class, java.util.function.Consumer.class, long.class);
+                        globalRunAtFixedRateMethod = grsClass.getMethod("runAtFixedRate", org.bukkit.plugin.Plugin.class, java.util.function.Consumer.class, long.class, long.class);
+                    }
+                    entityGetSchedulerMethod = org.bukkit.entity.Entity.class.getMethod("getScheduler");
+                    Class<?> entitySchedClass = Class.forName("io.papermc.paper.threadedregions.scheduler.EntityScheduler");
+                    entityRunDelayedMethod = entitySchedClass.getMethod("runDelayed", org.bukkit.plugin.Plugin.class, java.util.function.Consumer.class, Runnable.class, long.class);
+                }
+            } catch (Throwable ignored) {
+            }
+            foliaSchedulersChecked = true;
+        }
+    }
+
+    /**
+     * Runs a task on the main thread (Bukkit/Paper) or GlobalRegionScheduler (Folia).
+     */
+    public static void runGlobalTask(org.bukkit.plugin.Plugin plugin, Runnable task) {
+        if (plugin == null || task == null) return;
+        if (com.fabian.xapi.scheduler.SchedulerUtil.isFolia()) {
+            ensureFoliaSchedulers();
+            if (globalRegionScheduler != null && globalExecuteMethod != null) {
+                try {
+                    globalExecuteMethod.invoke(globalRegionScheduler, plugin, task);
+                    return;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        com.fabian.xapi.scheduler.SchedulerUtil.runTask(plugin, task);
+    }
+
+    /**
+     * Runs a delayed global task safely on Bukkit/Paper and Folia (GlobalRegionScheduler).
+     */
+    public static Object runGlobalTaskLater(org.bukkit.plugin.Plugin plugin, Runnable task, long delayTicks) {
+        if (plugin == null || task == null) return null;
+        long safeDelay = Math.max(1L, delayTicks);
+        if (com.fabian.xapi.scheduler.SchedulerUtil.isFolia()) {
+            ensureFoliaSchedulers();
+            if (globalRegionScheduler != null && globalRunDelayedMethod != null) {
+                try {
+                    java.util.function.Consumer<Object> consumer = scheduled -> task.run();
+                    return globalRunDelayedMethod.invoke(globalRegionScheduler, plugin, consumer, safeDelay);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return com.fabian.xapi.scheduler.SchedulerUtil.runTaskLater(plugin, task, safeDelay);
+    }
+
+    /**
+     * Runs a repeating global timer task safely on Bukkit/Paper and Folia (GlobalRegionScheduler).
+     */
+    public static Object runGlobalTaskTimer(org.bukkit.plugin.Plugin plugin, Runnable task, long delayTicks, long periodTicks) {
+        if (plugin == null || task == null) return null;
+        long safeDelay = Math.max(1L, delayTicks);
+        long safePeriod = Math.max(1L, periodTicks);
+        if (com.fabian.xapi.scheduler.SchedulerUtil.isFolia()) {
+            ensureFoliaSchedulers();
+            if (globalRegionScheduler != null && globalRunAtFixedRateMethod != null) {
+                try {
+                    java.util.function.Consumer<Object> consumer = scheduled -> task.run();
+                    return globalRunAtFixedRateMethod.invoke(globalRegionScheduler, plugin, consumer, safeDelay, safePeriod);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return com.fabian.xapi.scheduler.SchedulerUtil.runTaskTimer(plugin, task, safeDelay, safePeriod);
+    }
+
+    /**
+     * Runs a delayed task bound to a player's region/entity on Folia, or global/main scheduler if player is null.
+     */
+    public static Object runPlayerTaskLater(org.bukkit.plugin.Plugin plugin, Player player, Runnable task, long delayTicks) {
+        if (plugin == null || task == null) return null;
+        if (player == null) {
+            return runGlobalTaskLater(plugin, task, delayTicks);
+        }
+        long safeDelay = Math.max(1L, delayTicks);
+        if (com.fabian.xapi.scheduler.SchedulerUtil.isFolia()) {
+            ensureFoliaSchedulers();
+            if (entityGetSchedulerMethod != null && entityRunDelayedMethod != null) {
+                try {
+                    Object entityScheduler = entityGetSchedulerMethod.invoke(player);
+                    java.util.function.Consumer<Object> consumer = scheduled -> task.run();
+                    return entityRunDelayedMethod.invoke(entityScheduler, plugin, consumer, null, safeDelay);
+                } catch (Throwable ignored) {
+                }
+            }
+            return runGlobalTaskLater(plugin, task, safeDelay);
+        }
+        return com.fabian.xapi.scheduler.SchedulerUtil.runTaskLater(plugin, task, safeDelay);
+    }
+
+    /**
+     * Cancels a task handle returned by SchedulerUtil or CompatibilityUtils.
+     */
+    public static void cancelTask(Object task) {
+        if (task == null) return;
+        try {
+            com.fabian.xapi.scheduler.SchedulerUtil.cancelTask(task);
         } catch (Throwable ignored) {
         }
     }

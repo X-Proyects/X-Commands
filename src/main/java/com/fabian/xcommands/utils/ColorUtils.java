@@ -250,53 +250,68 @@ public final class ColorUtils {
 
         // 3. Convert Spigot Hex (&x&R&R&G&G&B&B) to MiniMessage
         Matcher spigotMatcher = SPIGOT_HEX_PATTERN.matcher(text);
-        StringBuilder spigotBuilder = new StringBuilder();
+        StringBuffer spigotBuilder = new StringBuffer();
         while (spigotMatcher.find()) {
             String hex = spigotMatcher.group().replaceAll("[&xX]", "");
-            spigotMatcher.appendReplacement(spigotBuilder, "<#" + hex + ">");
+            spigotMatcher.appendReplacement(spigotBuilder, Matcher.quoteReplacement("<#" + hex + ">"));
         }
         spigotMatcher.appendTail(spigotBuilder);
         text = spigotBuilder.toString();
 
         // 4. Convert legacy hex (&#FF0000) to MiniMessage
         Matcher hexMatcher = HEX_PATTERN.matcher(text);
-        StringBuilder builder = new StringBuilder();
+        StringBuffer builder = new StringBuffer();
         while (hexMatcher.find()) {
-            hexMatcher.appendReplacement(builder, "<#" + hexMatcher.group(1) + ">");
+            hexMatcher.appendReplacement(builder, Matcher.quoteReplacement("<#" + hexMatcher.group(1) + ">"));
         }
         hexMatcher.appendTail(builder);
         text = builder.toString();
 
-        // 5. Convert legacy & codes to MiniMessage tags
-        text = text.replace("&0", "<black>")
-                   .replace("&1", "<dark_blue>")
-                   .replace("&2", "<dark_green>")
-                   .replace("&3", "<dark_aqua>")
-                   .replace("&4", "<dark_red>")
-                   .replace("&5", "<dark_purple>")
-                   .replace("&6", "<gold>")
-                   .replace("&7", "<gray>")
-                   .replace("&8", "<dark_gray>")
-                   .replace("&9", "<blue>")
-                   .replace("&a", "<green>")
-                   .replace("&b", "<aqua>")
-                   .replace("&c", "<red>")
-                   .replace("&d", "<light_purple>")
-                   .replace("&e", "<yellow>")
-                   .replace("&f", "<white>")
-                   .replace("&l", "<bold>")
-                   .replace("&m", "<strikethrough>")
-                   .replace("&n", "<underlined>")
-                   .replace("&o", "<italic>")
-                   .replace("&r", "<reset>");
+        // 5. Convert legacy & codes (including uppercase and &k) to MiniMessage tags
+        Matcher legacyMatcher = Pattern.compile("(?i)&([0-9a-fk-or])").matcher(text);
+        StringBuffer legacyBuilder = new StringBuffer();
+        while (legacyMatcher.find()) {
+            String tag = legacyCodeToMiniMessage(Character.toLowerCase(legacyMatcher.group(1).charAt(0)));
+            legacyMatcher.appendReplacement(legacyBuilder, Matcher.quoteReplacement(tag));
+        }
+        legacyMatcher.appendTail(legacyBuilder);
+        text = legacyBuilder.toString();
 
-        // 6. HTML shorthands
-        text = text.replace("<b>", "<bold>").replace("</b>", "</bold>")
-                   .replace("<i>", "<italic>").replace("</i>", "</italic>")
-                   .replace("<u>", "<underlined>").replace("</u>", "</underlined>")
-                   .replace("<s>", "<strikethrough>").replace("</s>", "</strikethrough>");
+        // 6. HTML shorthands (case-insensitive)
+        text = text.replaceAll("(?i)<(/?)b>", "<$1bold>")
+                   .replaceAll("(?i)<(/?)i>", "<$1italic>")
+                   .replaceAll("(?i)<(/?)u>", "<$1underlined>")
+                   .replaceAll("(?i)<(/?)s>", "<$1strikethrough>");
 
         return text;
+    }
+
+    private static String legacyCodeToMiniMessage(char code) {
+        switch (code) {
+            case '0': return "<black>";
+            case '1': return "<dark_blue>";
+            case '2': return "<dark_green>";
+            case '3': return "<dark_aqua>";
+            case '4': return "<dark_red>";
+            case '5': return "<dark_purple>";
+            case '6': return "<gold>";
+            case '7': return "<gray>";
+            case '8': return "<dark_gray>";
+            case '9': return "<blue>";
+            case 'a': return "<green>";
+            case 'b': return "<aqua>";
+            case 'c': return "<red>";
+            case 'd': return "<light_purple>";
+            case 'e': return "<yellow>";
+            case 'f': return "<white>";
+            case 'k': return "<obfuscated>";
+            case 'l': return "<bold>";
+            case 'm': return "<strikethrough>";
+            case 'n': return "<underlined>";
+            case 'o': return "<italic>";
+            case 'r': return "<reset>";
+            default: return "&" + code;
+        }
     }
 
     /**

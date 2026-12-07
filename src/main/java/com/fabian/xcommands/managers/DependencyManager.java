@@ -14,11 +14,13 @@ public class DependencyManager {
     public void loadDependencies() {
         try {
             plugin.getLogger().info("Loading runtime dependencies via X-API...");
+            if (!XAPI.isInitialized()) {
+                XAPI.init(plugin);
+            }
             XAPI.loadAdventureLibraries();
             plugin.getLogger().info("All dependencies loaded successfully!");
-        } catch (Exception e) {
-            plugin.getLogger().severe("Failed to load runtime dependencies! " + e.getMessage());
-            e.printStackTrace();
+        } catch (Throwable e) {
+            plugin.getLogger().warning("Could not load optional Adventure libraries (" + e.getMessage() + "). Falling back to legacy/hex colors.");
         }
     }
 }

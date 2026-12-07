@@ -35,7 +35,7 @@
         <maven.compiler.source>8</maven.compiler.source>
         <maven.compiler.target>8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <adventure.version>4.14.0</adventure.version>
+        <adventure.version>4.17.0</adventure.version>
     </properties>
 
     <repositories>
@@ -120,7 +120,7 @@
         <dependency>
             <groupId>com.fabian.xapi</groupId>
             <artifactId>X-API</artifactId>
-            <version>1.2-beta</version>
+            <version>1.4-beta</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>

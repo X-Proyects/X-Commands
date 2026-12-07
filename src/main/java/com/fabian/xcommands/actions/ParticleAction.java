@@ -67,7 +67,9 @@ public class ParticleAction implements Action {
         }
     }
 
-    @SuppressWarnings("unchecked")
+    private static volatile java.lang.reflect.Method particleValueOfMethod;
+    private static volatile boolean particleValueOfChecked = false;
+
     public static Particle resolveParticle(String name) {
         if (name == null || name.trim().isEmpty()) {
             return null;
@@ -76,35 +78,75 @@ public class ParticleAction implements Action {
         if (key.contains(":")) {
             key = key.substring(key.indexOf(':') + 1);
         }
-        try {
-            return Particle.valueOf(key);
-        } catch (IllegalArgumentException ignored) {
+
+        Particle direct = resolveSingleParticle(key);
+        if (direct != null) {
+            return direct;
         }
+
         String mapped = LEGACY_PARTICLE_MAP.get(key);
         if (mapped != null) {
-            try {
-                return Particle.valueOf(mapped);
-            } catch (IllegalArgumentException ignored) {
+            Particle mappedParticle = resolveSingleParticle(mapped);
+            if (mappedParticle != null) {
+                return mappedParticle;
             }
         }
+
         String reverseMapped = MODERN_TO_LEGACY_MAP.get(key);
         if (reverseMapped != null) {
-            try {
-                return Particle.valueOf(reverseMapped);
-            } catch (IllegalArgumentException ignored) {
+            Particle legacyParticle = resolveSingleParticle(reverseMapped);
+            if (legacyParticle != null) {
+                return legacyParticle;
             }
         }
-        // Fallback: Registry.PARTICLE_TYPE (1.20.5 - 26.3)
+
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Particle resolveSingleParticle(String enumName) {
+        // 1. Registry.PARTICLE_TYPE (1.20.5 - 26.3+)
         try {
             org.bukkit.Registry<Particle> registry = (org.bukkit.Registry<Particle>) org.bukkit.Registry.class.getField("PARTICLE_TYPE").get(null);
-            org.bukkit.NamespacedKey nsKey = org.bukkit.NamespacedKey.minecraft(key.toLowerCase(Locale.ROOT));
+            org.bukkit.NamespacedKey nsKey = org.bukkit.NamespacedKey.minecraft(enumName.toLowerCase(Locale.ROOT));
             Particle p = registry.get(nsKey);
-            if (p != null) return p;
-            if (mapped != null) {
-                p = registry.get(org.bukkit.NamespacedKey.minecraft(mapped.toLowerCase(Locale.ROOT)));
-                if (p != null) return p;
+            if (p != null) {
+                return p;
             }
         } catch (Throwable ignored) {
+        }
+
+        // 2. Static constant field on org.bukkit.Particle
+        try {
+            java.lang.reflect.Field field = Particle.class.getField(enumName);
+            if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) && Particle.class.isAssignableFrom(field.getType())) {
+                Object val = field.get(null);
+                if (val instanceof Particle) {
+                    return (Particle) val;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        // 3. Reflective Enum.valueOf fallback (safe on enum & interface builds)
+        if (!particleValueOfChecked) {
+            particleValueOfChecked = true;
+            if (Particle.class.isEnum()) {
+                try {
+                    particleValueOfMethod = Particle.class.getMethod("valueOf", String.class);
+                } catch (Throwable ignored) {
+                    particleValueOfMethod = null;
+                }
+            }
+        }
+        if (particleValueOfMethod != null) {
+            try {
+                Object val = particleValueOfMethod.invoke(null, enumName);
+                if (val instanceof Particle) {
+                    return (Particle) val;
+                }
+            } catch (Throwable ignored) {
+            }
         }
         return null;
     }

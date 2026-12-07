@@ -131,9 +131,15 @@ public class ConfigManager {
                     }
                 }
 
-                // Update code in config
-                config.set("code", currentCode);
-                plugin.saveConfig();
+                // Update code in config while preserving YAML comments
+                File configFile = new File(plugin.getDataFolder(), "config.yml");
+                if (updateTopLevelIntPreservingComments(configFile, "code", currentCode)) {
+                    plugin.reloadConfig();
+                    this.config = plugin.getConfig();
+                } else {
+                    config.set("code", currentCode);
+                    plugin.saveConfig();
+                }
             }
         } finally {
             try {
@@ -141,6 +147,51 @@ public class ConfigManager {
             } catch (Exception ignored) {
             }
         }
+    }
+
+    private boolean updateTopLevelIntPreservingComments(File file, String key, int newValue) {
+        if (file == null || !file.exists()) {
+            return false;
+        }
+        try {
+            java.util.List<String> lines = java.nio.file.Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+            boolean updated = false;
+            for (int i = 0; i < lines.size(); i++) {
+                String raw = lines.get(i);
+                String trimmed = raw.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
+                // Top-level key only (no leading indentation)
+                if (!raw.isEmpty() && Character.isWhitespace(raw.charAt(0))) continue;
+                int colonIdx = raw.indexOf(':');
+                if (colonIdx <= 0) continue;
+                String candidate = raw.substring(0, colonIdx).trim();
+                if ((candidate.startsWith("\"") && candidate.endsWith("\""))
+                        || (candidate.startsWith("'") && candidate.endsWith("'"))) {
+                    if (candidate.length() >= 2) {
+                        candidate = candidate.substring(1, candidate.length() - 1);
+                    }
+                }
+                if (key.equals(candidate)) {
+                    int hashIdx = -1;
+                    for (int c = colonIdx + 1; c < raw.length(); c++) {
+                        if (raw.charAt(c) == '#' && Character.isWhitespace(raw.charAt(c - 1))) {
+                            hashIdx = c;
+                            break;
+                        }
+                    }
+                    String comment = hashIdx != -1 ? " " + raw.substring(hashIdx).trim() : "";
+                    lines.set(i, raw.substring(0, colonIdx + 1) + " " + newValue + comment);
+                    updated = true;
+                    break;
+                }
+            }
+            if (updated) {
+                java.nio.file.Files.write(file.toPath(), lines, StandardCharsets.UTF_8);
+                return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
     }
 
     /**

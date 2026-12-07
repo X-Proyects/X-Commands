@@ -129,7 +129,15 @@ public final class DebugLogger {
         if (id != null) {
             Player debugPlayer = Bukkit.getPlayer(id);
             if (debugPlayer != null && debugPlayer.isOnline()) {
-                debugPlayer.sendMessage(formatted);
+                if (plugin != null && plugin.isEnabled()) {
+                    com.fabian.xapi.scheduler.SchedulerUtil.runForPlayer(plugin, debugPlayer, () -> {
+                        if (debugPlayer.isOnline()) {
+                            debugPlayer.sendMessage(formatted);
+                        }
+                    });
+                } else if (Bukkit.isPrimaryThread()) {
+                    debugPlayer.sendMessage(formatted);
+                }
                 // Config debug still goes to console independently
                 if (configDebug) {
                     Bukkit.getConsoleSender().sendMessage(formatted);

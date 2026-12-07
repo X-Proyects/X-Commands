@@ -168,8 +168,8 @@ public class ActionManager {
                     }
                 }
                 final long finalDelay = delayTicks;
-                // Schedule remainder of the list after the delay
-                SchedulerUtil.runTaskLaterForPlayer(plugin, player, () -> {
+                // Schedule remainder of the list after the delay (safe for both player and null/console on Folia)
+                com.fabian.xcommands.utils.CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
                     executeActionsLoop(player, actionStrings, nextIndex, args);
                 }, finalDelay);
                 return; // Break current loop, remainder handled by the scheduled task

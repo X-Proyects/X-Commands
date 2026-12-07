@@ -865,7 +865,7 @@ public class InventoryListener implements Listener {
                         plugin.getCommandManager().markDirty(request.commandName);
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("alias-added"));
                     }
-                    SchedulerUtil.runTaskLater(plugin, () -> {
+                    CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
                         new AliasMenu(plugin).open(player, request.commandName);
                     }, 1L);
                     return;
@@ -879,7 +879,7 @@ public class InventoryListener implements Listener {
                         plugin.getCommandManager().markDirty(request.commandName);
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("alias-updated"));
                     }
-                    SchedulerUtil.runTaskLater(plugin, () -> {
+                    CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
                         new AliasMenu(plugin).open(player, request.commandName);
                     }, 1L);
                     return;
@@ -916,13 +916,13 @@ public class InventoryListener implements Listener {
                     }
                     if (plugin.getCommandManager().createCommand(input)) {
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("create-success-msg"));
-                        SchedulerUtil.runTask(plugin,
+                        SchedulerUtil.runForPlayer(plugin, player,
                                 () -> plugin.getGUIManager().openCommandEditMenu(player, input));
                         return;
                     } else {
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-command-exists"));
                     }
-                    SchedulerUtil.runTask(plugin, () -> plugin.getGUIManager().openMainMenu(player));
+                    SchedulerUtil.runForPlayer(plugin, player, () -> plugin.getGUIManager().openMainMenu(player));
                     return;
 
                 case TITLE_MAIN:
@@ -968,7 +968,7 @@ public class InventoryListener implements Listener {
                     }
 
                     // Reopen title menu
-                    SchedulerUtil.runTaskLater(plugin, () -> {
+                    CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
                         new TitleMenu(plugin).open(player, request.commandName, request.actionIndex);
                     }, 1L);
                     return;
@@ -1034,7 +1034,7 @@ public class InventoryListener implements Listener {
                             player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                         }
                     }
-                    SchedulerUtil.runTaskLater(plugin, () -> {
+                    CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
                         new TeleportMenu(plugin).open(player, request.commandName, request.actionIndex);
                     }, 1L);
                     return;
@@ -1066,7 +1066,7 @@ public class InventoryListener implements Listener {
                         plugin.getCommandManager().markDirty(request.commandName);
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                     }
-                    SchedulerUtil.runTaskLater(plugin, () -> {
+                    CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
                         new EffectMenu(plugin).open(player, request.commandName, request.actionIndex);
                     }, 1L);
                     return;
@@ -1088,7 +1088,7 @@ public class InventoryListener implements Listener {
                         plugin.getCommandManager().markDirty(request.commandName);
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                     }
-                    SchedulerUtil.runTaskLater(plugin, () -> {
+                    CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
                         new SoundMenu(plugin).open(player, request.commandName, request.actionIndex);
                     }, 1L);
                     return;
@@ -1113,7 +1113,7 @@ public class InventoryListener implements Listener {
                             player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                         }
                     }
-                    SchedulerUtil.runTaskLater(plugin, () -> {
+                    CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
                         new GiveMenu(plugin).open(player, request.commandName, request.actionIndex);
                     }, 1L);
                     return;
@@ -1134,7 +1134,7 @@ public class InventoryListener implements Listener {
                         plugin.getCommandManager().markDirty(request.commandName);
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                     }
-                    SchedulerUtil.runTaskLater(plugin, () -> {
+                    CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
                         new GiveMenu(plugin).open(player, request.commandName, request.actionIndex);
                     }, 1L);
                     return;
@@ -1194,7 +1194,7 @@ public class InventoryListener implements Listener {
                             player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                         }
                     }
-                    SchedulerUtil.runTaskLater(plugin, () -> {
+                    CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
                         new ParticleMenu(plugin).open(player, request.commandName, request.actionIndex);
                     }, 1L);
                     return;
@@ -1216,7 +1216,7 @@ public class InventoryListener implements Listener {
                         plugin.getCommandManager().markDirty(request.commandName);
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                     }
-                    SchedulerUtil.runTaskLater(plugin, () -> {
+                    CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
                         new GamemodeMenu(plugin).open(player, request.commandName, request.actionIndex);
                     }, 1L);
                     return;
@@ -1347,7 +1347,7 @@ public class InventoryListener implements Listener {
 
     private void scheduleTransition(Player player, Runnable action) {
         scheduledTransitions.put(player.getUniqueId(), System.currentTimeMillis());
-        SchedulerUtil.runTaskLater(plugin, () -> {
+        CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
             try {
                 action.run();
             } finally {
@@ -2077,7 +2077,7 @@ public class InventoryListener implements Listener {
     }
 
     private void scheduleInputTimeout(UUID uuid) {
-        Object task = SchedulerUtil.runTaskLater(plugin, () -> {
+        Object task = CompatibilityUtils.runGlobalTaskLater(plugin, () -> {
             if (chatInputs.remove(uuid) != null) {
                 Player p = Bukkit.getPlayer(uuid);
                 if (p != null && p.isOnline()) {
@@ -2085,13 +2085,15 @@ public class InventoryListener implements Listener {
                 }
             }
         }, INPUT_TIMEOUT_TICKS);
-        inputTimeoutTasks.put(uuid, task);
+        if (task != null) {
+            inputTimeoutTasks.put(uuid, task);
+        }
     }
 
     private void cancelInputTimeout(UUID uuid) {
         Object task = inputTimeoutTasks.remove(uuid);
         if (task != null) {
-            SchedulerUtil.cancelTask(task);
+            CompatibilityUtils.cancelTask(task);
         }
     }
 

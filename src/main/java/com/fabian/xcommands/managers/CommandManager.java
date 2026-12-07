@@ -336,13 +336,15 @@ public class CommandManager {
             return;
         }
 
-        long ticks = executor.getInterval() * 20L;
-        // Folia compatible timer
-        Object task = SchedulerUtil.runTaskTimer(plugin, () -> {
+        long ticks = Math.max(1L, executor.getInterval() * 20L);
+        // Folia compatible global timer
+        Object task = com.fabian.xcommands.utils.CompatibilityUtils.runGlobalTaskTimer(plugin, () -> {
             plugin.getActionManager().executeActions(null, executor.getActions());
         }, ticks, ticks);
         
-        commandTimers.put(commandName.toLowerCase(), task);
+        if (task != null) {
+            commandTimers.put(commandName.toLowerCase(), task);
+        }
     }
 
     /**
@@ -351,7 +353,7 @@ public class CommandManager {
     public void stopTimer(String commandName) {
         Object task = commandTimers.remove(commandName.toLowerCase());
         if (task != null) {
-            SchedulerUtil.cancelTask(task);
+            com.fabian.xcommands.utils.CompatibilityUtils.cancelTask(task);
         }
     }
 
@@ -684,8 +686,8 @@ public class CommandManager {
                 conf.set("item.display-name", executor.getDisplayName());
                 conf.save(commandFile);
 
-                // Finalize updates on the Main Thread to ensure thread safety with Bukkit API
-                SchedulerUtil.runTask(plugin, () -> {
+                // Finalize updates on the Main Thread / Global Region to ensure thread safety
+                com.fabian.xcommands.utils.CompatibilityUtils.runGlobalTask(plugin, () -> {
                     if (!plugin.isEnabled()) return;
                     executor.setOriginalName(currentName.toLowerCase());
                     dirtyCommands.remove(currentName.toLowerCase());
@@ -802,7 +804,7 @@ public class CommandManager {
      * Forces all online players to refresh their command lists (tab-complete)
      */
     public void refreshCommands() {
-        SchedulerUtil.runTask(plugin, () -> {
+        com.fabian.xcommands.utils.CompatibilityUtils.runGlobalTask(plugin, () -> {
             try {
                 java.lang.reflect.Method syncMethod = org.bukkit.Bukkit.getServer().getClass().getMethod("syncCommands");
                 syncMethod.invoke(org.bukkit.Bukkit.getServer());
