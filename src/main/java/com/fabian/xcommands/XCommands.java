@@ -60,7 +60,11 @@ public class XCommands extends JavaPlugin {
     @SuppressWarnings("deprecation")
     @Override
     public void onEnable() {
-        if (!xapiReady && getServer().getPluginManager().getPlugin("X-API") == null) {
+        if (!xapiReady) {
+            this.xapiReady = com.fabian.xcommands.bootstrap.XAPIBootstrapper.ensurePresentOnEnable(this);
+        }
+        if (!xapiReady) {
+            getLogger().severe("X-API is not loaded yet. Disabling X-Commands until the server restarts.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -215,6 +219,9 @@ public class XCommands extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (!xapiReady) {
+            return;
+        }
         DebugLogger.debug("Init", "Plugin disabling...");
         if (commandFilterListener != null) {
             commandFilterListener.unregister();
