@@ -2,7 +2,7 @@ package com.fabian.xcommands.menus;
 
 import com.fabian.xcommands.XCommands;
 import com.fabian.xcommands.commands.CustomCommandExecutor;
-import com.fabian.xcommands.utils.CompatibilityUtils;
+import com.fabian.xapi.utils.ItemBuilder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -75,18 +75,14 @@ public class ActionsMenu extends BaseMenu {
     }
 
     private ItemStack createActionItem(int index, String action) {
-        ItemStack item = new ItemStack(getActionMaterial(action));
+        String[] loreArr = lang.getMessage("gui-actions-item-lore", action).split("\\|");
+        ItemStack item = ItemBuilder.of(getActionMaterial(action))
+                .name(lang.getMessage("gui-actions-item-name", (index + 1)))
+                .lore(loreArr)
+                .build();
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            CompatibilityUtils.setDisplayName(meta, lang.getMessage("gui-actions-item-name", (index + 1)));
-
-            String[] loreArr = lang.getMessage("gui-actions-item-lore", action).split("\\|");
-            List<String> loreList = new ArrayList<>(java.util.Arrays.asList(loreArr));
-            CompatibilityUtils.setLore(meta, loreList);
-
-            // Store index in PersistentDataContainer
             meta.getPersistentDataContainer().set(keyActionIndex, PersistentDataType.INTEGER, index);
-
             item.setItemMeta(meta);
         }
         return item;

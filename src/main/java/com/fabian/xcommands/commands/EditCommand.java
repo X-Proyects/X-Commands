@@ -116,7 +116,7 @@ public class EditCommand {
 
             case "material":
                 if (args.length < 4) return sendUsage(sender, "material <materialName>");
-                org.bukkit.Material matchedMat = org.bukkit.Material.matchMaterial(args[3].trim().toUpperCase());
+                org.bukkit.Material matchedMat = com.fabian.xapi.utils.InventoryUtil.matchMaterial(args[3]);
                 if (matchedMat == null) {
                     CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-material"));
                     return true;

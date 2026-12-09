@@ -91,10 +91,8 @@ public class CommandEditMenu extends BaseMenu {
                                                 .split("\\|")));
 
                 // Change Material (Under Toggle Registration, next to Compass)
-                Material cmdMat;
-                try {
-                    cmdMat = Material.valueOf(executor.getMaterial().toUpperCase());
-                } catch (Exception e) {
+                Material cmdMat = com.fabian.xapi.utils.InventoryUtil.matchMaterial(executor.getMaterial());
+                if (cmdMat == null) {
                     cmdMat = Material.PAPER;
                 }
                 inv.setItem(22, createItem(cmdMat,

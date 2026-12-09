@@ -22,29 +22,27 @@ public class GiveAction implements Action {
         try {
             String[] parts = params.split(";");
 
-            String materialName = parts[0].toUpperCase().trim();
+            String materialName = parts[0].trim();
             int amount = parts.length > 1 ? (int) Math.round(Double.parseDouble(parts[1].trim())) : 1;
             if (amount <= 0) amount = 1;
 
-            Material material = Material.matchMaterial(materialName);
+            Material material = com.fabian.xapi.utils.InventoryUtil.matchMaterial(materialName);
             if (material == null) {
                 XCommands.getInstance().logWarning("Invalid material in [GIVE] action: " + materialName);
                 return;
             }
 
-            ItemStack item = new ItemStack(material, amount);
+            com.fabian.xapi.utils.ItemBuilder builder = com.fabian.xapi.utils.InventoryUtil.builder(material).amount(amount);
 
             if (parts.length > 2) {
                 String customName = parts[2].trim();
                 if (!customName.isEmpty()) {
                     customName = com.fabian.xcommands.utils.PlaceholderUtils.replacePlaceholders(customName, player);
-                    org.bukkit.inventory.meta.ItemMeta meta = item.getItemMeta();
-                    if (meta != null) {
-                        com.fabian.xcommands.utils.CompatibilityUtils.setDisplayName(meta, customName);
-                        item.setItemMeta(meta);
-                    }
+                    builder.name(customName);
                 }
             }
+
+            ItemStack item = builder.build();
 
             // Add to inventory and drop if full
             java.util.Map<Integer, ItemStack> remaining = player.getInventory().addItem(item);

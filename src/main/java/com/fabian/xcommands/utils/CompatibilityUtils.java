@@ -25,10 +25,6 @@ import java.util.List;
 public class CompatibilityUtils {
 
     private static volatile Boolean isPaper = null;
-    private static volatile Method eventGetViewMethod = null;
-    private static volatile Method viewGetTopInventoryMethod = null;
-    private static volatile Method viewGetCursorMethod = null;
-    private static volatile Method viewSetCursorMethod = null;
 
     public static boolean isPaper() {
         if (isPaper == null) {
@@ -100,63 +96,20 @@ public class CompatibilityUtils {
         PlayerUtil.kickPlayer(player, reason);
     }
 
-    public static Object getView(InventoryEvent event) {
-        if (event == null) return null;
-        try {
-            if (eventGetViewMethod == null) {
-                eventGetViewMethod = InventoryEvent.class.getMethod("getView");
-            }
-            return eventGetViewMethod.invoke(event);
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
     public static Inventory getTopInventory(InventoryEvent event) {
         return InventoryUtil.getTopInventory(event);
-    }
-
-    public static Inventory getTopInventory(Object view) {
-        if (view == null) return null;
-        try {
-            if (viewGetTopInventoryMethod == null) {
-                viewGetTopInventoryMethod = Class.forName("org.bukkit.inventory.InventoryView").getMethod("getTopInventory");
-            }
-            return (Inventory) viewGetTopInventoryMethod.invoke(view);
-        } catch (Throwable ignored) {
-            return null;
-        }
     }
 
     public static Inventory getOpenTopInventory(Player player) {
         return InventoryUtil.getOpenTopInventory(player);
     }
 
-    public static ItemStack getViewCursor(Object view) {
-        if (view == null) return null;
-        try {
-            if (viewGetCursorMethod == null) {
-                viewGetCursorMethod = Class.forName("org.bukkit.inventory.InventoryView").getMethod("getCursor");
-            }
-            return (ItemStack) viewGetCursorMethod.invoke(view);
-        } catch (Throwable ignored) {
-            return null;
-        }
+    public static ItemStack getViewCursor(InventoryEvent event) {
+        return InventoryUtil.getViewCursor(event);
     }
 
     public static void setViewCursor(InventoryEvent event, ItemStack item) {
         InventoryUtil.setViewCursor(event, item);
-    }
-
-    public static void setViewCursor(Object view, ItemStack item) {
-        if (view == null) return;
-        try {
-            if (viewSetCursorMethod == null) {
-                viewSetCursorMethod = Class.forName("org.bukkit.inventory.InventoryView").getMethod("setCursor", ItemStack.class);
-            }
-            viewSetCursorMethod.invoke(view, item);
-        } catch (Throwable ignored) {
-        }
     }
 
     public static void runGlobalTask(Plugin plugin, Runnable task) {

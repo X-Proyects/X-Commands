@@ -1,8 +1,7 @@
 package com.fabian.xcommands.menus;
 
 import com.fabian.xcommands.XCommands;
-import com.fabian.xcommands.utils.CompatibilityUtils;
-import com.fabian.xcommands.menus.MenuHolder;
+import com.fabian.xapi.utils.ItemBuilder;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -43,32 +42,29 @@ public class ActionTypeSelectionMenu extends BaseMenu {
 
     private ItemStack createTypeItem(String type) {
         String actionTag = type.equals("BRACKET") ? "[" : "[" + type + "]";
-        ItemStack item = new ItemStack(getActionMaterial(actionTag));
+        String nameKey = "gui-type-" + type.toLowerCase().replace("_", "-");
+        String descKey = nameKey + "-desc";
+
+        List<String> lore = new ArrayList<>();
+        lore.add(lang.getMessage(descKey));
+        lore.add("");
+        if (type.equals("BRACKET")) {
+            lore.add(lang.getMessage("gui-type-bracket-right"));
+            lore.add(lang.getMessage("gui-type-bracket-left"));
+        } else {
+            lore.add(lang.getMessage("gui-type-select"));
+            if (type.startsWith("IF_")) {
+                lore.add(lang.getMessage("gui-type-select-not"));
+            }
+        }
+
+        ItemStack item = ItemBuilder.of(getActionMaterial(actionTag))
+                .name(lang.getMessage(nameKey))
+                .lore(lore)
+                .build();
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            String nameKey = "gui-type-" + type.toLowerCase().replace("_", "-");
-            String descKey = nameKey + "-desc";
-
-            CompatibilityUtils.setDisplayName(meta, lang.getMessage(nameKey));
-
-            List<String> lore = new ArrayList<>();
-            lore.add(lang.getMessage(descKey));
-            lore.add("");
-            if (type.equals("BRACKET")) {
-                lore.add(lang.getMessage("gui-type-bracket-right"));
-                lore.add(lang.getMessage("gui-type-bracket-left"));
-            } else {
-                lore.add(lang.getMessage("gui-type-select"));
-                if (type.startsWith("IF_")) {
-                    lore.add(lang.getMessage("gui-type-select-not"));
-                }
-            }
-
-            CompatibilityUtils.setLore(meta, lore);
-
-            // Store type in PersistentDataContainer
             meta.getPersistentDataContainer().set(keyActionType, PersistentDataType.STRING, type);
-
             item.setItemMeta(meta);
         }
         return item;

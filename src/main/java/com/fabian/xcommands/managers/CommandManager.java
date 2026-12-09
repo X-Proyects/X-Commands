@@ -3,6 +3,9 @@ package com.fabian.xcommands.managers;
 import com.fabian.xcommands.XCommands;
 import com.fabian.xcommands.commands.CustomCommandExecutor;
 import com.fabian.xapi.scheduler.SchedulerUtil;
+import com.fabian.xapi.utils.CommandUtil;
+import com.fabian.xapi.utils.FileUtil;
+import com.fabian.xapi.utils.InventoryUtil;
 import com.fabian.xcommands.utils.DebugLogger;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -81,17 +84,7 @@ public class CommandManager {
      */
     private void initCommandMap() {
         try {
-            try {
-                java.lang.reflect.Method getCommandMapMethod = Bukkit.getServer().getClass().getMethod("getCommandMap");
-                commandMap = (CommandMap) getCommandMapMethod.invoke(Bukkit.getServer());
-            } catch (Throwable ignored) {
-            }
-
-            if (commandMap == null) {
-                Field field = Bukkit.getServer().getClass().getDeclaredField("commandMap");
-                field.setAccessible(true);
-                commandMap = (CommandMap) field.get(Bukkit.getServer());
-            }
+            commandMap = CommandUtil.getCommandMap();
 
             // Cache knownCommands field if possible
             if (commandMap != null) {
@@ -409,7 +402,12 @@ public class CommandManager {
                 plugin.logWarning("Could not create commands folder!");
             }
 
-            File commandFile = new File(commandsFolder, commandName.toLowerCase() + ".yml");
+            String safeFileName = FileUtil.sanitizeYamlFileName(commandName.toLowerCase());
+            if (safeFileName == null) {
+                plugin.logWarning("Invalid command file name: " + commandName);
+                return false;
+            }
+            File commandFile = new File(commandsFolder, safeFileName);
             try (BufferedWriter writer = new BufferedWriter(new FileWriter(commandFile, StandardCharsets.UTF_8))) {
                 writer.write(content);
             }
@@ -480,17 +478,20 @@ public class CommandManager {
             String baseName = originalName != null ? originalName : commandName;
             File commandsFolder = new File(plugin.getDataFolder(), "commands");
             File legacyFolder = new File(plugin.getDataFolder(), "comands");
-            File[] candidates = new File[] {
-                new File(commandsFolder, baseName.toLowerCase() + ".yml"),
-                new File(commandsFolder, baseName + ".yml"),
-                new File(commandsFolder, commandName.toLowerCase() + ".yml"),
-                new File(legacyFolder, baseName.toLowerCase() + ".yml"),
-                new File(legacyFolder, baseName + ".yml")
-            };
-            for (File f : candidates) {
-                if (f.exists()) {
-                    f.delete();
-                }
+            String baseYaml = FileUtil.sanitizeYamlFileName(baseName.toLowerCase());
+            String cmdYaml = FileUtil.sanitizeYamlFileName(commandName.toLowerCase());
+            if (baseYaml != null) {
+                FileUtil.deleteOtherCaseVariants(commandsFolder, baseYaml);
+                File target = FileUtil.resolveCaseInsensitiveFile(commandsFolder, baseYaml);
+                if (target.exists()) target.delete();
+                FileUtil.deleteOtherCaseVariants(legacyFolder, baseYaml);
+                File legacyTarget = FileUtil.resolveCaseInsensitiveFile(legacyFolder, baseYaml);
+                if (legacyTarget.exists()) legacyTarget.delete();
+            }
+            if (cmdYaml != null) {
+                FileUtil.deleteOtherCaseVariants(commandsFolder, cmdYaml);
+                File target = FileUtil.resolveCaseInsensitiveFile(commandsFolder, cmdYaml);
+                if (target.exists()) target.delete();
             }
         });
 
@@ -586,7 +587,7 @@ public class CommandManager {
             }
             markDirty(commandName);
         } else if (path.equals("material")) {
-            org.bukkit.Material mat = org.bukkit.Material.matchMaterial(value.toString().trim().toUpperCase());
+            org.bukkit.Material mat = InventoryUtil.matchMaterial(value.toString());
             if (mat != null) {
                 executor.setMaterial(mat.name());
                 markDirty(commandName);
@@ -652,12 +653,19 @@ public class CommandManager {
                 String currentName = executor.getCommandName();
                 String originalName = executor.getOriginalName();
 
+                String safeTargetName = FileUtil.sanitizeYamlFileName(currentName.toLowerCase());
+                if (safeTargetName == null) {
+                    plugin.logError("Invalid command file name for saving: " + currentName);
+                    return;
+                }
+
                 // 1. Handle Rename or legacy case-mismatched filename
                 if (originalName != null) {
-                    File targetFile = new File(commandsFolder, currentName.toLowerCase() + ".yml");
-                    File oldLowerFile = new File(commandsFolder, originalName.toLowerCase() + ".yml");
-                    File oldExactFile = new File(commandsFolder, originalName + ".yml");
-                    File oldFile = oldExactFile.exists() ? oldExactFile : oldLowerFile;
+                    File targetFile = new File(commandsFolder, safeTargetName);
+                    String safeOriginal = FileUtil.sanitizeYamlFileName(originalName);
+                    File oldFile = safeOriginal != null
+                            ? FileUtil.resolveCaseInsensitiveFile(commandsFolder, safeOriginal)
+                            : new File(commandsFolder, originalName + ".yml");
                     if (oldFile.exists() && !oldFile.equals(targetFile)) {
                         if (!oldFile.renameTo(targetFile)) {
                             try {
@@ -669,9 +677,10 @@ public class CommandManager {
                             }
                         }
                     }
+                    FileUtil.deleteOtherCaseVariants(commandsFolder, safeTargetName);
                 }
 
-                File commandFile = new File(commandsFolder, currentName.toLowerCase() + ".yml");
+                File commandFile = new File(commandsFolder, safeTargetName);
                 YamlConfiguration conf = YamlConfiguration.loadConfiguration(commandFile);
                 conf.set("name", executor.getCommandName());
                 conf.set("register", executor.isRegistered());
@@ -731,15 +740,14 @@ public class CommandManager {
 
         File commandsFolder = new File(plugin.getDataFolder(), "commands");
         File legacyFolder = new File(plugin.getDataFolder(), "comands");
-        File commandFile = new File(commandsFolder, fileName.toLowerCase() + ".yml");
-        if (!commandFile.exists()) {
-            commandFile = new File(commandsFolder, fileName + ".yml");
-        }
+        String safeFile = FileUtil.sanitizeYamlFileName(fileName.toLowerCase());
+        File commandFile = safeFile != null
+                ? FileUtil.resolveCaseInsensitiveFile(commandsFolder, safeFile)
+                : new File(commandsFolder, fileName.toLowerCase() + ".yml");
         if (!commandFile.exists() && legacyFolder.exists()) {
-            commandFile = new File(legacyFolder, fileName.toLowerCase() + ".yml");
-            if (!commandFile.exists()) {
-                commandFile = new File(legacyFolder, fileName + ".yml");
-            }
+            commandFile = safeFile != null
+                    ? FileUtil.resolveCaseInsensitiveFile(legacyFolder, safeFile)
+                    : new File(legacyFolder, fileName.toLowerCase() + ".yml");
         }
 
         if (commandFile.exists()) {
@@ -831,26 +839,21 @@ public class CommandManager {
         }
 
         try {
+            CommandUtil.unregisterCommand(plugin, commandName);
             Command command = commandMap.getCommand(commandName.toLowerCase());
             if (command != null) {
-                // 1. Standard unregister
                 command.unregister(commandMap);
 
-                // 2. Reflection removal from knownCommands map
-                // Iterate up hierarchy to find 'knownCommands' (it's usually in
-                // SimpleCommandMap)
                 if (knownCommandsField != null) {
                     try {
                         @SuppressWarnings("unchecked")
                         Map<String, Command> knownCommands = (Map<String, Command>) knownCommandsField.get(commandMap);
 
-                        // Remove all variations
                         knownCommands.remove(commandName.toLowerCase());
                         knownCommands.remove("xcommands:" + commandName.toLowerCase());
                         knownCommands.remove(command.getName().toLowerCase());
                         knownCommands.remove(command.getLabel().toLowerCase());
 
-                        // Also remove aliases
                         for (String alias : command.getAliases()) {
                             knownCommands.remove(alias.toLowerCase());
                             knownCommands.remove("xcommands:" + alias.toLowerCase());

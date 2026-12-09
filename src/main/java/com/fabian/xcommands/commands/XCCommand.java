@@ -115,10 +115,8 @@ public class XCCommand implements CommandExecutor, TabCompleter {
                     }
                 } else {
                     boolean dbg = plugin.getConfigManager().getConfig().getBoolean("debug", false);
-                    plugin.getConfig().set("debug", !dbg);
-                    plugin.saveConfig();
+                    plugin.getConfigManager().setValuePreservingComments("debug", !dbg);
                     plugin.getConfigManager().reload();
-                    // Keep the unified DebugLogger in sync with the persisted value
                     DebugLogger.setDebug(!dbg);
                     com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender,
                             plugin.getConfigManager().getPrefix() + " &7Debug mode: " + (!dbg ? "&aenabled &7(console)" : "&cdisabled"));

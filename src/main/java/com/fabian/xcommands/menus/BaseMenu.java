@@ -3,14 +3,13 @@ package com.fabian.xcommands.menus;
 import com.fabian.xcommands.XCommands;
 import com.fabian.xcommands.managers.LanguageManager;
 import com.fabian.xcommands.utils.CompatibilityUtils;
-import com.fabian.xcommands.menus.MenuHolder;
+import com.fabian.xapi.utils.InventoryUtil;
+import com.fabian.xapi.utils.ItemBuilder;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-
-import java.util.Arrays;
 
 /**
  * Base class for all menu types providing common utility methods
@@ -35,26 +34,21 @@ public abstract class BaseMenu {
      * Creates an item with name and lore with cross-version compatibility.
      */
     protected ItemStack createItem(Material mat, String name, String... lore) {
-        ItemStack item = new ItemStack(mat);
-        ItemMeta meta = item.getItemMeta();
-        if (meta != null) {
-            CompatibilityUtils.setDisplayName(meta, name);
-            if (lore.length > 0) {
-                CompatibilityUtils.setLore(meta, Arrays.asList(lore));
-            }
-            item.setItemMeta(meta);
+        ItemBuilder builder = ItemBuilder.of(mat).name(name);
+        if (lore != null && lore.length > 0) {
+            builder.lore(lore);
         }
-        return item;
+        return builder.build();
     }
 
     /**
      * Fills empty slots with glass pane
      */
     protected void fillBackground(Inventory inv) {
-        ItemStack glass = createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
+        ItemStack glass = ItemBuilder.of("GRAY_STAINED_GLASS_PANE").name(" ").build();
         for (int i = 0; i < inv.getSize(); i++) {
             ItemStack item = inv.getItem(i);
-            if (item == null || item.getType() == Material.AIR) {
+            if (InventoryUtil.isAir(item)) {
                 inv.setItem(i, glass);
             }
         }

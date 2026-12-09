@@ -19,6 +19,7 @@ import com.fabian.xcommands.menus.MenuHolder.MenuType;
 import com.fabian.xcommands.utils.CompatibilityUtils;
 import com.fabian.xcommands.utils.SoundUtils;
 import com.fabian.xapi.scheduler.SchedulerUtil;
+import com.fabian.xapi.utils.InventoryUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -847,7 +848,7 @@ public class InventoryListener implements Listener {
                     break;
 
                 case COMMAND_MATERIAL:
-                    Material matchedCmdMat = Material.matchMaterial(input.trim().toUpperCase());
+                    Material matchedCmdMat = InventoryUtil.matchMaterial(input);
                     if (matchedCmdMat == null) {
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-material"));
                         break;
@@ -1098,7 +1099,7 @@ public class InventoryListener implements Listener {
                             .get(request.commandName.toLowerCase());
                     if (giveMatExec != null && request.actionIndex >= 0
                             && request.actionIndex < giveMatExec.getActions().size()) {
-                        Material matchedGiveMat = Material.matchMaterial(input.trim().toUpperCase());
+                        Material matchedGiveMat = InventoryUtil.matchMaterial(input);
                         if (matchedGiveMat == null) {
                             player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-material"));
                         } else {
@@ -1420,8 +1421,8 @@ public class InventoryListener implements Listener {
         // Handle Previous Page (Slot 47) & Next Page (Slot 51)
         if ((slot == 47 || slot == 51) && clicked != null && clicked.getType() == Material.ARROW) {
             event.setCancelled(true);
-            returnCursorToEmptySlot(CompatibilityUtils.getView(event));
-            saveReorderedActions(player, CompatibilityUtils.getTopInventory(event), cmdName, page);
+            returnCursorToEmptySlot(event);
+            saveReorderedActions(player, InventoryUtil.getTopInventory(event), cmdName, page);
             int targetPage = slot == 47 ? Math.max(0, page - 1) : page + 1;
             scheduleTransition(player, () -> {
                 new ActionReorderMenu(plugin).open(player, cmdName, targetPage);
@@ -1432,8 +1433,8 @@ public class InventoryListener implements Listener {
         // 2. Handle Back Button (Slot 45) -> CommandEditMenu
         if (slot == 45) {
             event.setCancelled(true);
-            returnCursorToEmptySlot(CompatibilityUtils.getView(event));
-            saveReorderedActions(player, CompatibilityUtils.getTopInventory(event), cmdName, page);
+            returnCursorToEmptySlot(event);
+            saveReorderedActions(player, InventoryUtil.getTopInventory(event), cmdName, page);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openCommandEditMenu(player, cmdName);
             });
@@ -1443,8 +1444,8 @@ public class InventoryListener implements Listener {
         // Handle Hopper (Slot 53) -> ActionsMenu
         if (slot == 53) {
             event.setCancelled(true);
-            returnCursorToEmptySlot(CompatibilityUtils.getView(event));
-            saveReorderedActions(player, CompatibilityUtils.getTopInventory(event), cmdName, page);
+            returnCursorToEmptySlot(event);
+            saveReorderedActions(player, InventoryUtil.getTopInventory(event), cmdName, page);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionsMenu(player, cmdName);
             });
@@ -1468,19 +1469,19 @@ public class InventoryListener implements Listener {
         event.setCancelled(false);
     }
 
-    private void returnCursorToEmptySlot(Object view) {
-        ItemStack cursor = CompatibilityUtils.getViewCursor(view);
-        if (cursor != null && cursor.getType() != Material.AIR) {
-            org.bukkit.inventory.Inventory topInv = CompatibilityUtils.getTopInventory(view);
+    private void returnCursorToEmptySlot(InventoryClickEvent event) {
+        ItemStack cursor = InventoryUtil.getViewCursor(event);
+        if (!InventoryUtil.isAir(cursor)) {
+            org.bukkit.inventory.Inventory topInv = InventoryUtil.getTopInventory(event);
             if (topInv != null) {
                 for (int i = 0; i < 36; i++) {
-                    if (topInv.getItem(i) == null || topInv.getItem(i).getType() == Material.AIR) {
+                    if (InventoryUtil.isAir(topInv.getItem(i))) {
                         topInv.setItem(i, cursor);
                         break;
                     }
                 }
             }
-            CompatibilityUtils.setViewCursor(view, null);
+            InventoryUtil.setViewCursor(event, null);
         }
     }
 

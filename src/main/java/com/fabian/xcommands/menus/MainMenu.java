@@ -2,8 +2,8 @@ package com.fabian.xcommands.menus;
 
 import com.fabian.xcommands.XCommands;
 import com.fabian.xcommands.commands.CustomCommandExecutor;
-import com.fabian.xcommands.utils.CompatibilityUtils;
-import com.fabian.xcommands.menus.MenuHolder;
+import com.fabian.xapi.utils.InventoryUtil;
+import com.fabian.xapi.utils.ItemBuilder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -111,7 +111,7 @@ public class MainMenu extends BaseMenu {
         switch (sortMode) {
             case MATERIAL:
                 return Comparator.comparing((CustomCommandExecutor e) -> {
-                    Material mat = Material.matchMaterial(e.getMaterial());
+                    Material mat = InventoryUtil.matchMaterial(e.getMaterial());
                     return (mat != null ? mat : Material.COMMAND_BLOCK).name();
                 }, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(CustomCommandExecutor::getCommandName, String.CASE_INSENSITIVE_ORDER);
@@ -151,36 +151,33 @@ public class MainMenu extends BaseMenu {
     }
 
     private ItemStack createCommandItem(CustomCommandExecutor executor) {
-        Material mat = Material.matchMaterial(executor.getMaterial());
+        Material mat = InventoryUtil.matchMaterial(executor.getMaterial());
         if (mat == null) mat = Material.COMMAND_BLOCK;
 
-        ItemStack item = new ItemStack(mat);
+        List<String> lore = new ArrayList<>();
+        lore.add("§7" + executor.getDescription());
+        lore.add("");
+        String statusText = executor.isRegistered()
+                ? lang.getMessage("gui-edit-reg-on")
+                : lang.getMessage("gui-edit-reg-off");
+        String permText = (executor.getPermission() == null || executor.getPermission().isEmpty())
+                ? lang.getMessage("gui-none")
+                : executor.getPermission();
+        lore.add(lang.getMessage("gui-main-lore-status", statusText));
+        lore.add(lang.getMessage("gui-main-lore-actions", executor.getActions().size()));
+        lore.add(lang.getMessage("gui-main-lore-permission", permText));
+        lore.add(lang.getMessage("gui-main-lore-cooldown", executor.getCooldown()));
+        lore.add("");
+        lore.add(lang.getMessage("gui-main-click-left"));
+        lore.add(lang.getMessage("gui-main-click-right"));
+
+        ItemStack item = ItemBuilder.of(mat)
+                .name(executor.getDisplayName())
+                .lore(lore)
+                .build();
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            CompatibilityUtils.setDisplayName(meta, executor.getDisplayName());
-
-            List<String> lore = new ArrayList<>();
-            lore.add("§7" + executor.getDescription());
-            lore.add("");
-            String statusText = executor.isRegistered()
-                    ? lang.getMessage("gui-edit-reg-on")
-                    : lang.getMessage("gui-edit-reg-off");
-            String permText = (executor.getPermission() == null || executor.getPermission().isEmpty())
-                    ? lang.getMessage("gui-none")
-                    : executor.getPermission();
-            lore.add(lang.getMessage("gui-main-lore-status", statusText));
-            lore.add(lang.getMessage("gui-main-lore-actions", executor.getActions().size()));
-            lore.add(lang.getMessage("gui-main-lore-permission", permText));
-            lore.add(lang.getMessage("gui-main-lore-cooldown", executor.getCooldown()));
-            lore.add("");
-            lore.add(lang.getMessage("gui-main-click-left"));
-            lore.add(lang.getMessage("gui-main-click-right"));
-            
-            CompatibilityUtils.setLore(meta, lore);
-
-            // Store command name in PersistentDataContainer
             meta.getPersistentDataContainer().set(keyCommandName, PersistentDataType.STRING, executor.getCommandName());
-
             item.setItemMeta(meta);
         }
         return item;

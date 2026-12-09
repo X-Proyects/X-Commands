@@ -120,7 +120,7 @@
         <dependency>
             <groupId>com.fabian.xapi</groupId>
             <artifactId>X-API</artifactId>
-            <version>1.4-beta</version>
+            <version>1.5</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>
