@@ -5,11 +5,19 @@
 ```bbcode
 [CENTER][B][SIZE=6][COLOR=#00BFFF]X-Commands v3.1 - CHANGELOG[/COLOR][/SIZE][/B][/CENTER]
 
-[SIZE=4][B][COLOR=#2ecc71]✨ Compatibility & Improvements[/COLOR][/B][/SIZE]
+[SIZE=4][B][COLOR=#2ecc71]✨ Compatibility & X-API v1.4-beta Integration[/COLOR][/B][/SIZE]
 [LIST]
-[*]✨ [B]Full Cross-Version Compatibility (1.16.5 – 26.3)[/B] — Lowered bytecode target to Java 8 and [ICODE]api-version[/ICODE] to [ICODE]1.16[/ICODE] so X-Commands runs cleanly on Java 8 through Java 25+ across Spigot, Paper, and Folia 1.16.5–26.3.
-[*]⚙️ [B]1.20.5 – 26.3+ Reflective API Bridges[/B] — Isolated [ICODE]InventoryView[/ICODE] access in [ICODE]CompatibilityUtils[/ICODE] (preventing [ICODE]IncompatibleClassChangeError[/ICODE]), switched [ICODE]Sound[/ICODE] lookup to normalized [ICODE]Registry.SOUNDS[/ICODE]/[ICODE]SOUND_EVENT[/ICODE] + reflective [ICODE]Sound.valueOf[/ICODE], added bidirectional 1.16.5 ↔ 1.20.5+ [ICODE]PotionEffectType[/ICODE] aliases, fixed [ICODE]HealAction[/ICODE] attribute keys ([ICODE]max_health[/ICODE] / [ICODE]generic.max_health[/ICODE]), added reverse [ICODE]Particle[/ICODE] mapping + [ICODE]Registry.PARTICLE_TYPE[/ICODE], unified [ICODE]Player.kick[/ICODE], and updated [ICODE]CommandManager[/ICODE] reflection.
-[*]⚙️ [B]Offline Spigot 1.16.5+ & Folia Scheduler Safety[/B] — Moved [ICODE]DependencyManager[/ICODE] initialization earlier on startup with [ICODE]XAPI.init[/ICODE] fallback, guarded [ICODE]ColorUtils[/ICODE] with reflection + legacy/hex fallback when Adventure libraries are unavailable offline, and routed global/delayed/timer tasks through Folia [ICODE]GlobalRegionScheduler[/ICODE] and [ICODE]EntityScheduler[/ICODE] in [ICODE]CompatibilityUtils[/ICODE].
+[*]✨ [B]Full Cross-Version Compatibility (1.16.5 – 26.3+)[/B] — Lowered bytecode target to Java 8 and [ICODE]api-version[/ICODE] to [ICODE]1.16[/ICODE] so X-Commands runs cleanly on Java 8 through Java 25+ across Spigot, Paper, and Folia 1.16.5–26.3+.
+[*]🔌 [B]Full Migration to X-API v1.4-beta[/B] — Updated [ICODE]X-API[/ICODE] dependency to [ICODE]1.4-beta[/ICODE] and refactored core utilities to delegate directly to X-API: [ICODE]UpdateChecker[/ICODE] (via [ICODE]XAPI.createUpdateChecker[/ICODE] with localized placeholder mapping), [ICODE]ColorUtils[/ICODE] → [ICODE]TextUtil[/ICODE], [ICODE]SoundUtils[/ICODE] → [ICODE]SoundUtil[/ICODE] (including world/location playback), [ICODE]ParticleAction[/ICODE] → [ICODE]ParticleUtil[/ICODE] (world-wide spawning + reflective default particle data), [ICODE]DebugLogger[/ICODE] → [ICODE]DebugLogger.Context[/ICODE] (isolated per-plugin debug context with cleanup on disable), and [ICODE]CompatibilityUtils[/ICODE] → [ICODE]InventoryUtil[/ICODE], [ICODE]PlayerUtil[/ICODE], [ICODE]TextUtil[/ICODE], and [ICODE]SchedulerUtil[/ICODE].
+[*]🛡️ [B]Unified Namespaced Command Filtering[/B] — Replaced the standalone [ICODE]CommandHideListener[/ICODE] with X-API's [ICODE]CommandFilterListener[/ICODE], keeping [ICODE]x-commands:*[/ICODE] and [ICODE]xcommands:*[/ICODE] always hidden from tab completion while dynamically syncing [ICODE]hide-namespaced-commands.hide-minecraft[/ICODE] / [ICODE]hide-plugins[/ICODE] on [ICODE]/xc reload[/ICODE] and unregistering cleanly on disable.
+[*]⚙️ [B]1.20.5 – 26.3+ Reflective API Bridges[/B] — Prevented [ICODE]IncompatibleClassChangeError[/ICODE] across 1.21+ [ICODE]InventoryView[/ICODE] and [ICODE]Sound[/ICODE] API changes, switched [ICODE]Sound[/ICODE] / [ICODE]Particle[/ICODE] lookups to [ICODE]Registry[/ICODE] + cross-version aliases, added bidirectional 1.16.5 ↔ 1.20.5+ [ICODE]PotionEffectType[/ICODE] aliases, fixed [ICODE]HealAction[/ICODE] attribute keys ([ICODE]max_health[/ICODE] / [ICODE]generic.max_health[/ICODE]), unified [ICODE]Player.kick[/ICODE], and updated [ICODE]CommandManager[/ICODE] reflection.
+[*]⚙️ [B]Offline Spigot 1.16.5+ & Folia Scheduler Safety[/B] — Moved [ICODE]DependencyManager[/ICODE] initialization earlier on startup with [ICODE]XAPI.init[/ICODE] fallback, guarded [ICODE]ColorUtils[/ICODE] with Adventure/legacy/hex fallbacks when offline on Spigot (Java 8-safe [ICODE]StringBuffer[/ICODE] regex replacement), and routed global, delayed, timer, and player tasks through Folia's [ICODE]GlobalRegionScheduler[/ICODE] and [ICODE]EntityScheduler[/ICODE].
+[/LIST]
+
+[SIZE=4][B][COLOR=#e74c3c]🐛 Bug Fixes[/COLOR][/B][/SIZE]
+[LIST]
+[*]🐛 [B]Comment-Preserving Config Migration[/B] — Updated [ICODE]ConfigManager[/ICODE] to bump the top-level [ICODE]code[/ICODE] version via [ICODE]updateTopLevelIntPreservingComments[/ICODE] alongside [ICODE]ConfigUpdater[/ICODE], preventing [ICODE]YamlConfiguration.save()[/ICODE] from wiping comments inside [ICODE]config.yml[/ICODE].
+[*]🐛 [B]Clean Lifecycle & Reload Synchronization[/B] — Ensured [ICODE]CommandFilterListener[/ICODE], [ICODE]Metrics[/ICODE], and [ICODE]DebugLogger[/ICODE] contexts unregister cleanly on disable and resync immediately when reloading configuration.
 [/LIST]
 
 [CENTER][B][SIZE=6][COLOR=#00BFFF]X-Commands v3.0 - CHANGELOG[/COLOR][/SIZE][/B][/CENTER]
@@ -42,10 +50,22 @@
 ```markdown
 ## 🚀 X-Commands v3.1 - Changelog
 
-### ✨ Compatibility & Improvements
-- **Full Cross-Version Compatibility (1.16.5 – 26.3)**: Compiled targeting Java 8 bytecode with `api-version: 1.16`, supporting Java 8 through Java 25+ across Spigot, Paper, and Folia 1.16.5–26.3.
-- **1.20.5 – 26.3+ Reflective API Bridges**: Isolated `InventoryView` handling in `CompatibilityUtils` (avoiding `IncompatibleClassChangeError`), normalized `Registry.SOUNDS`/`SOUND_EVENT` lookup + reflective `Sound.valueOf`, added bidirectional 1.16.5 ↔ 1.20.5+ `PotionEffectType` aliases, fixed `HealAction` attribute keys (`max_health` / `generic.max_health`), added reverse `Particle` mapping + `Registry.PARTICLE_TYPE`, unified `Player.kick`, and updated `CommandManager` reflection.
-- **Offline Spigot 1.16.5+ & Folia Scheduler Safety**: Initialized `DependencyManager` before config/language loading (ensuring `XAPI.init` and safe `Throwable` handling), added reflective Adventure + legacy/hex fallbacks in `ColorUtils`, and routed global/delayed/timer tasks through Folia `GlobalRegionScheduler` and `EntityScheduler` in `CompatibilityUtils`.
+### ✨ Compatibility & X-API v1.4-beta Integration
+- **Full Cross-Version Compatibility (1.16.5 – 26.3+)**: Compiled targeting Java 8 bytecode with `api-version: 1.16`, supporting Java 8 through Java 25+ across Spigot, Paper, and Folia 1.16.5–26.3+.
+- **Full Migration to X-API v1.4-beta**: Updated `X-API` dependency to `1.4-beta` and migrated internal subsystems to delegate directly to X-API:
+  - `UpdateChecker` → `XAPI.createUpdateChecker(...)` with localized `{0}`/`{1}` placeholder adapter (removed duplicate local `UpdateChecker`).
+  - `ColorUtils` → `TextUtil` (MiniMessage, hex, legacy, and PAPI translation/formatting).
+  - `SoundUtils` → `SoundUtil` (player and location/world sound playback + cross-version resolution).
+  - `ParticleAction` → `ParticleUtil` (world-wide particle spawning + reflective default particle data).
+  - `DebugLogger` → isolated per-plugin `DebugLogger.Context` via `XAPI.createDebugLogger(...)`.
+  - `CompatibilityUtils` → `InventoryUtil`, `PlayerUtil`, `TextUtil`, and `SchedulerUtil` (inventories, `ItemMeta`, `InventoryView` reflection, titles, action bars, kicks, broadcasts, and Folia tasks).
+- **Unified Namespaced Command Filtering**: Replaced `CommandHideListener` with X-API's `CommandFilterListener`, keeping `x-commands:*` / `xcommands:*` always hidden while syncing `hide-minecraft` and `hide-plugins` on `/xc reload` and unregistering cleanly on shutdown.
+- **1.20.5 – 26.3+ Reflective API Bridges**: Prevented `IncompatibleClassChangeError` on `InventoryView` and `Sound`, added bidirectional 1.16.5 ↔ 1.20.5+ `PotionEffectType` aliases, fixed `HealAction` attribute keys (`max_health` / `generic.max_health`), unified `Player.kick`, and updated `CommandManager` reflection.
+- **Offline Spigot 1.16.5+ & Folia Scheduler Safety**: Initialized `DependencyManager` before config/language loading (ensuring `XAPI.init` and safe `Throwable` handling), added Java 8-safe `StringBuffer` regex handling and Adventure offline fallbacks, and routed global/delayed/timer/entity tasks through Folia's `GlobalRegionScheduler` and `EntityScheduler`.
+
+### 🐛 Bug Fixes
+- **Comment-Preserving Config Migration**: Updated `ConfigManager` to preserve YAML comments when updating `code` via `updateTopLevelIntPreservingComments` alongside `ConfigUpdater`.
+- **Clean Shutdown & Reload Sync**: Unregistered `CommandFilterListener`, `Metrics`, and `DebugLogger` context on `onDisable()`, and synced command filter flags immediately on `/xc reload`.
 
 ---
 

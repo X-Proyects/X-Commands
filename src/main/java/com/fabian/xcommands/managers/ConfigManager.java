@@ -200,6 +200,7 @@ public class ConfigManager {
     public void reload() {
         DebugLogger.debug("Reloading configuration...");
         loadConfig();
+        plugin.syncCommandFilter();
     }
 
     /**

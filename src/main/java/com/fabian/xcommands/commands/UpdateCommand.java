@@ -1,7 +1,7 @@
 package com.fabian.xcommands.commands;
 
+import com.fabian.xapi.update.UpdateChecker;
 import com.fabian.xcommands.XCommands;
-import com.fabian.xcommands.utils.UpdateChecker;
 import org.bukkit.command.CommandSender;
 
 /**

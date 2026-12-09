@@ -3,13 +3,14 @@ package com.fabian.xcommands;
 import com.fabian.xcommands.managers.DependencyManager;
 import com.fabian.xcommands.commands.XCCommand;
 import com.fabian.xcommands.managers.*;
+import com.fabian.xapi.XAPI;
+import com.fabian.xapi.update.UpdateChecker;
 import com.fabian.xcommands.utils.DebugLogger;
 import com.fabian.xcommands.utils.EconomyUtils;
-import com.fabian.xcommands.utils.UpdateChecker;
 import com.fabian.xcommands.hooks.XCommandsExpansion;
 import com.fabian.xcommands.listeners.UpdateListener;
 import com.fabian.xcommands.listeners.InventoryListener;
-import com.fabian.xcommands.listeners.CommandHideListener;
+import com.fabian.xapi.listeners.CommandFilterListener;
 import com.fabian.xcommands.listeners.CommandInterceptorListener;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -33,6 +34,7 @@ public class XCommands extends JavaPlugin {
     private CommandManager commandManager;
     private GUIManager guiManager;
     private CommandInterceptorListener commandInterceptorListener;
+    private CommandFilterListener commandFilterListener;
     private UpdateChecker updateChecker;
     private com.fabian.xapi.metrics.Metrics metrics;
 
@@ -146,7 +148,16 @@ public class XCommands extends JavaPlugin {
             // Register listeners
             getServer().getPluginManager().registerEvents(new UpdateListener(this), this);
             getServer().getPluginManager().registerEvents(new InventoryListener(this), this);
-            getServer().getPluginManager().registerEvents(new CommandHideListener(), this);
+            commandFilterListener = new CommandFilterListener(
+                    this,
+                    java.util.Arrays.asList("x-commands", "xcommands"),
+                    configManager.isHideMinecraftCommands(),
+                    configManager.isHideMinecraftCommands(),
+                    configManager.isHidePluginCommands(),
+                    false,
+                    null,
+                    null
+            );
             commandInterceptorListener = new CommandInterceptorListener(this);
             getServer().getPluginManager().registerEvents(commandInterceptorListener, this);
 
@@ -205,12 +216,17 @@ public class XCommands extends JavaPlugin {
     @Override
     public void onDisable() {
         DebugLogger.debug("Init", "Plugin disabling...");
+        if (commandFilterListener != null) {
+            commandFilterListener.unregister();
+            commandFilterListener = null;
+        }
         if (metrics != null) {
             metrics.shutdown();
         }
         if (instance != null) {
             com.fabian.xcommands.utils.EconomyUtils.teardown();
         }
+        DebugLogger.unregister(this);
 
         Bukkit.getConsoleSender().sendMessage(ChatColor.translateAlternateColorCodes('&',
                 "&8[&bX-Commands&8] &7----------------------------------------------"));
@@ -231,11 +247,11 @@ public class XCommands extends JavaPlugin {
     }
 
     /**
-     * Creates an update checker wired to the unified canonical implementation,
+     * Creates an update checker wired to X-API's UpdateChecker implementation,
      * resolving localized messages through the LanguageManager.
      */
     public UpdateChecker createUpdateChecker() {
-        return new UpdateChecker(this, UPDATE_CHECKER_ID, this::resolveUpdateMessage);
+        return XAPI.createUpdateChecker(this, UPDATE_CHECKER_ID, this::resolveUpdateMessage);
     }
 
     /**
@@ -374,5 +390,14 @@ public class XCommands extends JavaPlugin {
 
     public void setUpdateChecker(UpdateChecker checker) {
         this.updateChecker = checker;
+    }
+
+    public void syncCommandFilter() {
+        if (commandFilterListener != null && configManager != null) {
+            boolean hideMc = configManager.isHideMinecraftCommands();
+            commandFilterListener.setFilterMinecraft(hideMc);
+            commandFilterListener.setFilterBukkit(hideMc);
+            commandFilterListener.setFilterPluginNamespaces(configManager.isHidePluginCommands());
+        }
     }
 }
