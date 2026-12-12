@@ -300,6 +300,7 @@ public class InventoryListener implements Listener {
 
         // Previous Page button (Slot 46)
         if (slot == 46 && clicked.getType() == Material.ARROW && page > 0) {
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             plugin.getGUIManager().openMainMenu(player, page - 1);
             return;
         }
@@ -346,6 +347,7 @@ public class InventoryListener implements Listener {
 
         // Next Page button (Slot 52)
         if (slot == 52 && clicked.getType() == Material.ARROW) {
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             plugin.getGUIManager().openMainMenu(player, page + 1);
             return;
         }
@@ -452,6 +454,7 @@ public class InventoryListener implements Listener {
                 break;
 
             case 45: // Back Button
+                SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
                 scheduleTransition(player, () -> {
                     plugin.getGUIManager().openMainMenu(player);
                 });
@@ -490,6 +493,7 @@ public class InventoryListener implements Listener {
             }
         } else if (clicked.getType() == Material.RED_CONCRETE) {
             // Cancel deletion - don't show unsaved changes warning
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openCommandEditMenu(player, cmdName);
             });
@@ -503,6 +507,7 @@ public class InventoryListener implements Listener {
         int slot = event.getSlot();
 
         if (clicked.getType() == Material.ARROW) {
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> {
                 if (slot == 47 && page > 0) {
                     plugin.getGUIManager().openActionsMenu(player, cmdName, page - 1);
@@ -567,6 +572,7 @@ public class InventoryListener implements Listener {
 
     private void handleActionEditMenu(InventoryClickEvent event, Player player, ItemStack clicked, String cmdName, int actionIdx) {
         if (clicked.getType() == Material.ARROW) {
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionsMenu(player, cmdName);
             });
@@ -728,6 +734,7 @@ public class InventoryListener implements Listener {
     private void handleActionTypeSelection(org.bukkit.event.inventory.InventoryClickEvent event, Player player, ItemStack clicked, ItemMeta meta, String cmdName,
             int actionIndex) {
         if (clicked.getType() == Material.ARROW) {
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> {
                 if (actionIndex == -1) {
                     plugin.getGUIManager().openActionsMenu(player, cmdName);
@@ -1542,6 +1549,7 @@ public class InventoryListener implements Listener {
             returnCursorToEmptySlot(event);
             saveReorderedActions(player, InventoryUtil.getTopInventory(event), cmdName, page);
             int targetPage = slot == 47 ? Math.max(0, page - 1) : page + 1;
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> {
                 new ActionReorderMenu(plugin).open(player, cmdName, targetPage);
             });
@@ -1553,6 +1561,7 @@ public class InventoryListener implements Listener {
             event.setCancelled(true);
             returnCursorToEmptySlot(event);
             saveReorderedActions(player, InventoryUtil.getTopInventory(event), cmdName, page);
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openCommandEditMenu(player, cmdName);
             });
@@ -1619,6 +1628,7 @@ public class InventoryListener implements Listener {
                 if (tag != null) actionType = tag;
             }
             final String backTarget = actionType;
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> {
                 if ("COMMAND_COOLDOWN".equals(backTarget) || "COMMAND_INTERVAL".equals(backTarget)) {
                     plugin.getGUIManager().openCommandEditMenu(player, cmdName);
@@ -1862,6 +1872,7 @@ public class InventoryListener implements Listener {
 
         // Back button
         if (slot == 27) {
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openCommandEditMenu(player, cmdName);
             });
@@ -1975,6 +1986,7 @@ public class InventoryListener implements Listener {
 
         // Slot 18: Back
         if (slot == 18) {
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex);
             });
@@ -2143,6 +2155,7 @@ public class InventoryListener implements Listener {
             }
             scheduleTransition(player, () -> plugin.getGUIManager().openActionsMenu(player, cmdName));
         } else if (slot == 18) {
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex));
         }
     }
@@ -2171,6 +2184,7 @@ public class InventoryListener implements Listener {
         } else if (slot == 26) {
             scheduleTransition(player, () -> plugin.getGUIManager().openActionsMenu(player, cmdName));
         } else if (slot == 18) {
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex));
         }
     }
@@ -2215,6 +2229,7 @@ public class InventoryListener implements Listener {
             }
             scheduleTransition(player, () -> plugin.getGUIManager().openActionsMenu(player, cmdName));
         } else if (slot == 18) {
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex));
         }
     }
@@ -2259,6 +2274,7 @@ public class InventoryListener implements Listener {
                 plugin.getGUIManager().openActionsMenu(player, cmdName);
             });
         } else if (slot == 18) { // Back
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex);
             });
@@ -2317,6 +2333,7 @@ public class InventoryListener implements Listener {
             }
             scheduleTransition(player, () -> plugin.getGUIManager().openActionsMenu(player, cmdName));
         } else if (slot == 18) {
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex));
         }
     }
@@ -2331,6 +2348,7 @@ public class InventoryListener implements Listener {
 
         // Back button
         if (slot == 18) {
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex);
             });

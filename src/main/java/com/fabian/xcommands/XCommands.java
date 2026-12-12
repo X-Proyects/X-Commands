@@ -228,22 +228,41 @@ public class XCommands extends JavaPlugin {
         if (!xapiReady) {
             return;
         }
-        DebugLogger.debug("Init", "Plugin disabling...");
+        try {
+            DebugLogger.debug("Init", "Plugin disabling...");
+        } catch (Throwable ignored) {
+        }
         if (chatInputManager != null) {
-            chatInputManager.unregister();
+            try {
+                chatInputManager.unregister();
+            } catch (Throwable ignored) {
+            }
             chatInputManager = null;
         }
         if (commandFilterListener != null) {
-            commandFilterListener.unregister();
+            try {
+                commandFilterListener.unregister();
+            } catch (Throwable ignored) {
+            }
             commandFilterListener = null;
         }
         if (metrics != null) {
-            metrics.shutdown();
+            try {
+                metrics.shutdown();
+            } catch (Throwable ignored) {
+            }
+            metrics = null;
         }
         if (instance != null) {
-            com.fabian.xcommands.utils.EconomyUtils.teardown();
+            try {
+                com.fabian.xcommands.utils.EconomyUtils.teardown();
+            } catch (Throwable ignored) {
+            }
         }
-        DebugLogger.unregister(this);
+        try {
+            DebugLogger.unregister(this);
+        } catch (Throwable ignored) {
+        }
 
         Bukkit.getConsoleSender().sendMessage(ChatColor.translateAlternateColorCodes('&',
                 "&8[&bX-Commands&8] &7----------------------------------------------"));

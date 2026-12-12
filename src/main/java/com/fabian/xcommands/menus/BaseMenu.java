@@ -58,7 +58,7 @@ public abstract class BaseMenu {
      * Adds a back button at the specified slot
      */
     protected void addBackButton(Inventory inv, int slot) {
-        inv.setItem(slot, createItem(Material.ARROW, lang.getMessage("gui-edit-back")));
+        inv.setItem(slot, createItem(Material.ARROW, lang.getMessage("gui-edit-back"), lang.getLore("gui-back-lore")));
     }
 
     /**

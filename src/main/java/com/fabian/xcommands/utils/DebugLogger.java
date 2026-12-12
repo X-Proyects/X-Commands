@@ -20,48 +20,75 @@ public final class DebugLogger {
     }
 
     public static void unregister(Plugin owningPlugin) {
-        com.fabian.xapi.utils.DebugLogger.unregister(owningPlugin);
         context = null;
+        if (owningPlugin != null && isXApiEnabled()) {
+            try {
+                com.fabian.xapi.utils.DebugLogger.unregister(owningPlugin);
+            } catch (NoClassDefFoundError | LinkageError ignored) {
+                // X-API may already be disabled/unloaded during server shutdown
+            }
+        }
+    }
+
+    private static boolean isXApiEnabled() {
+        try {
+            Plugin xapi = org.bukkit.Bukkit.getPluginManager().getPlugin("X-API");
+            return xapi != null && xapi.isEnabled();
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private static com.fabian.xapi.utils.DebugLogger.Context ctx() {
         com.fabian.xapi.utils.DebugLogger.Context current = context;
-        if (current == null) {
-            current = com.fabian.xapi.utils.DebugLogger.forPlugin(null, "X-Commands");
-            context = current;
+        if (current == null && isXApiEnabled()) {
+            try {
+                current = com.fabian.xapi.utils.DebugLogger.forPlugin(null, "X-Commands");
+                context = current;
+            } catch (NoClassDefFoundError | LinkageError ignored) {
+                return null;
+            }
         }
         return current;
     }
 
     public static void setDebug(boolean enabled) {
-        ctx().setDebug(enabled);
+        com.fabian.xapi.utils.DebugLogger.Context c = ctx();
+        if (c != null) c.setDebug(enabled);
     }
 
     public static void setDebugPlayer(UUID playerId) {
-        ctx().setDebugPlayer(playerId);
+        com.fabian.xapi.utils.DebugLogger.Context c = ctx();
+        if (c != null) c.setDebugPlayer(playerId);
     }
 
     public static UUID getDebugPlayer() {
-        return ctx().getDebugPlayer();
+        com.fabian.xapi.utils.DebugLogger.Context c = ctx();
+        return c != null ? c.getDebugPlayer() : null;
     }
 
     public static boolean isDebugEnabled() {
-        return ctx().isDebugEnabled();
+        com.fabian.xapi.utils.DebugLogger.Context c = ctx();
+        return c != null && c.isDebugEnabled();
     }
 
     public static boolean isConfigDebug() {
-        return ctx().isConfigDebug();
+        com.fabian.xapi.utils.DebugLogger.Context c = ctx();
+        return c != null && c.isConfigDebug();
     }
 
     public static void debug(String message) {
-        ctx().debug(message);
+        com.fabian.xapi.utils.DebugLogger.Context c = ctx();
+        if (c != null) c.debug(message);
     }
 
     public static void debug(String category, String message) {
-        ctx().debug(category, message);
+        com.fabian.xapi.utils.DebugLogger.Context c = ctx();
+        if (c != null) c.debug(category, message);
     }
 
     public static void debug(String category, String message, Throwable throwable) {
-        ctx().debug(category, message, throwable);
+        com.fabian.xapi.utils.DebugLogger.Context c = ctx();
+        if (c != null) c.debug(category, message, throwable);
     }
 }
