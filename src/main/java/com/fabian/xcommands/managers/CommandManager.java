@@ -902,30 +902,66 @@ public class CommandManager {
             return;
         }
 
+        String lowerName = commandName.toLowerCase();
+
         try {
-            CommandUtil.unregisterCommand(plugin, commandName);
-            Command command = commandMap.getCommand(commandName.toLowerCase());
+            Command command = commandMap.getCommand("xcommands:" + lowerName);
+            if (command == null) {
+                command = commandMap.getCommand(lowerName);
+            }
+
             if (command != null) {
-                command.unregister(commandMap);
-
-                if (knownCommandsField != null) {
-                    try {
-                        @SuppressWarnings("unchecked")
-                        Map<String, Command> knownCommands = (Map<String, Command>) knownCommandsField.get(commandMap);
-
-                        knownCommands.remove(commandName.toLowerCase());
-                        knownCommands.remove("xcommands:" + commandName.toLowerCase());
-                        knownCommands.remove(command.getName().toLowerCase());
-                        knownCommands.remove(command.getLabel().toLowerCase());
-
-                        for (String alias : command.getAliases()) {
-                            knownCommands.remove(alias.toLowerCase());
-                            knownCommands.remove("xcommands:" + alias.toLowerCase());
-                        }
-                    } catch (IllegalAccessException e) {
-                        plugin.logWarning("Failed to access knownCommands map: " + e.getMessage());
-                    }
+                try {
+                    command.unregister(commandMap);
+                } catch (Throwable ignored) {
                 }
+            }
+
+            if (knownCommandsField != null) {
+                try {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Command> knownCommands = (Map<String, Command>) knownCommandsField.get(commandMap);
+                    if (knownCommands != null) {
+                        java.util.Set<String> keysToRemove = new java.util.HashSet<>();
+                        keysToRemove.add(lowerName);
+                        keysToRemove.add("xcommands:" + lowerName);
+                        if (command != null) {
+                            if (command.getName() != null) {
+                                keysToRemove.add(command.getName().toLowerCase());
+                            }
+                            if (command.getLabel() != null) {
+                                keysToRemove.add(command.getLabel().toLowerCase());
+                            }
+                            for (String alias : command.getAliases()) {
+                                if (alias != null) {
+                                    String lowerAlias = alias.toLowerCase();
+                                    keysToRemove.add(lowerAlias);
+                                    keysToRemove.add("xcommands:" + lowerAlias);
+                                }
+                            }
+                            for (Map.Entry<String, Command> entry : knownCommands.entrySet()) {
+                                if (entry.getValue() == command) {
+                                    keysToRemove.add(entry.getKey());
+                                }
+                            }
+                        }
+                        for (String key : keysToRemove) {
+                            try {
+                                knownCommands.remove(key);
+                            } catch (UnsupportedOperationException ignored) {
+                                break;
+                            }
+                        }
+                    }
+                } catch (IllegalAccessException e) {
+                    plugin.logWarning("Failed to access knownCommands map: " + e.getMessage());
+                }
+            }
+
+            try {
+                CommandUtil.unregisterCommand(plugin, commandName);
+            } catch (Throwable ignored) {
+                // X-API CommandUtil may hit read-only entrySet iterators on Paper 1.21.4+/26.x
             }
         } catch (Exception e) {
             plugin.logWarning("Error unregistering command " + commandName + ": " + e.getMessage());
