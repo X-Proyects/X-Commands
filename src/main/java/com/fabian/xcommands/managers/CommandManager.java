@@ -446,6 +446,70 @@ public class CommandManager {
     }
 
     /**
+     * Clones an existing custom command under a new unique name (e.g. {@code name_copy}),
+     * preserving configuration, permissions, metadata, and actions while clearing aliases
+     * to prevent Bukkit/interceptor collisions.
+     *
+     * @param sourceName Name of the command to clone
+     * @return The new cloned command name, or {@code null} if cloning failed
+     */
+    public String cloneCommand(String sourceName) {
+        if (sourceName == null || sourceName.trim().isEmpty()) {
+            return null;
+        }
+        CustomCommandExecutor source = customCommands.get(sourceName.toLowerCase());
+        if (source == null) {
+            return null;
+        }
+
+        File commandsFolder = new File(plugin.getDataFolder(), "commands");
+        if (!commandsFolder.exists() && !commandsFolder.mkdirs()) {
+            plugin.logWarning("Could not create commands folder!");
+        }
+
+        String baseCopy = source.getCommandName().toLowerCase() + "_copy";
+        String candidate = baseCopy;
+        int suffix = 2;
+        while (true) {
+            String safeFile = FileUtil.sanitizeYamlFileName(candidate);
+            boolean existsInMem = customCommands.containsKey(candidate.toLowerCase());
+            boolean existsOnDisk = safeFile == null || new File(commandsFolder, safeFile).exists();
+            if (!existsInMem && !existsOnDisk) {
+                break;
+            }
+            candidate = baseCopy + suffix;
+            suffix++;
+        }
+
+        String clonedDisplayName = source.getDisplayName();
+        if (clonedDisplayName == null || clonedDisplayName.isEmpty()
+                || clonedDisplayName.equalsIgnoreCase("&b" + source.getCommandName())) {
+            clonedDisplayName = "&b" + candidate;
+        }
+
+        CustomCommandExecutor cloned = new CustomCommandExecutor(
+                plugin,
+                candidate,
+                new java.util.ArrayList<>(), // Clear aliases to avoid collisions with the original command
+                source.getPermission() != null ? source.getPermission() : "",
+                source.getWorld() != null ? source.getWorld() : "",
+                new java.util.ArrayList<>(source.getActions()),
+                source.getMaterial() != null ? source.getMaterial() : "PAPER",
+                clonedDisplayName,
+                source.getDescription() != null ? source.getDescription() : "",
+                source.isRegistered(),
+                System.currentTimeMillis(),
+                source.getCooldown(),
+                source.getInterval()
+        );
+        cloned.setOriginalName(candidate.toLowerCase());
+
+        customCommands.put(candidate.toLowerCase(), cloned);
+        saveCommand(candidate);
+        return candidate;
+    }
+
+    /**
      * Deletes a command file and unregisters it
      * 
      * @param commandName The name of the command to delete

@@ -49,7 +49,7 @@ public class GamemodeMenu extends BaseMenu {
         String displayTarget = targetPlayer.isEmpty() ? lang.getMessage("gui-gamemode-self") : targetPlayer;
         inv.setItem(16, createItem(Material.PLAYER_HEAD,
                 lang.getMessage("gui-gamemode-player"),
-                lang.getMessage("gui-gamemode-player-lore", displayTarget).split("\\|")));
+                lang.getLore("gui-gamemode-player-lore", displayTarget)));
 
         // Confirm (Slot 26)
         inv.setItem(26, createItem(Material.LIME_DYE, lang.getMessage("gui-numeric-confirm")));
@@ -61,8 +61,8 @@ public class GamemodeMenu extends BaseMenu {
     }
 
     private org.bukkit.inventory.ItemStack createModeItem(Material mat, String nameKey, boolean selected) {
-        String stateLine = selected ? lang.getMessage("gui-gamemode-selected") : lang.getMessage("gui-gamemode-select");
-        return createItem(mat, lang.getMessage(nameKey), stateLine.split("\\|"));
+        String stateKey = selected ? "gui-gamemode-selected" : "gui-gamemode-select";
+        return createItem(mat, lang.getMessage(nameKey), lang.getLore(stateKey));
     }
 
     public static String[] parseGamemode(String action) {

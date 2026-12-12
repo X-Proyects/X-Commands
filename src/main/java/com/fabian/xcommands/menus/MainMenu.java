@@ -58,21 +58,42 @@ public class MainMenu extends BaseMenu {
     }
 
     public void open(Player player, int page, SortMode sortMode) {
+        open(player, page, sortMode, null);
+    }
+
+    public void open(Player player, int page, SortMode sortMode, String searchQuery) {
         if (sortMode == null) {
             sortMode = SortMode.NAME;
         }
+        String query = searchQuery != null ? searchQuery.trim() : "";
+        boolean hasQuery = !query.isEmpty();
+        String lowerQuery = query.toLowerCase(java.util.Locale.ROOT);
+
         Map<String, CustomCommandExecutor> commands = plugin.getCommandManager().getCustomCommands();
-        List<CustomCommandExecutor> executorList = new ArrayList<>(commands.values());
+        List<CustomCommandExecutor> executorList = new ArrayList<>();
+        for (CustomCommandExecutor exec : commands.values()) {
+            if (!hasQuery || matchesSearch(exec, lowerQuery)) {
+                executorList.add(exec);
+            }
+        }
         executorList.sort(getComparator(sortMode));
 
         int totalPages = Math.max(1, (int) Math.ceil(executorList.size() / 45.0));
         page = Math.max(0, Math.min(page, totalPages - 1));
 
-        Inventory inv = createInventory(new MenuHolder(MenuHolder.MenuType.MAIN, null, -1, page), 54, lang.getMessage("gui-main-title"));
+        String title = hasQuery
+                ? lang.getMessage("gui-main-title-search", query)
+                : lang.getMessage("gui-main-title");
+        Inventory inv = createInventory(new MenuHolder(MenuHolder.MenuType.MAIN, null, -1, page), 54, title);
 
         int start = page * 45;
         for (int i = 0; i < 45 && (start + i) < executorList.size(); i++) {
             inv.setItem(i, createCommandItem(executorList.get(start + i)));
+        }
+        if (executorList.isEmpty() && hasQuery) {
+            inv.setItem(22, createItem(Material.BARRIER,
+                    lang.getMessage("gui-picker-empty"),
+                    lang.getLore("gui-picker-empty-lore")));
         }
 
         fillBackground(inv);
@@ -84,27 +105,73 @@ public class MainMenu extends BaseMenu {
         if (page > 0) {
             inv.setItem(46, createItem(Material.ARROW,
                     lang.getMessage("gui-main-prev"),
-                    lang.getMessage("gui-main-page", page).split("\\|")));
+                    lang.getLore("gui-main-page", page)));
         }
 
-        // Add Command button
+        // Settings button (Slot 48)
+        if (player.isOp() || player.hasPermission("xcommands.admin.reload")) {
+            inv.setItem(48, createItem(Material.COMPARATOR,
+                    lang.getMessage("gui-main-settings"),
+                    lang.getLore("gui-main-settings-lore")));
+        }
+
+        // Add Command button (Slot 49)
         inv.setItem(49, createItem(Material.NETHER_STAR,
                 lang.getMessage("gui-main-create"),
-                lang.getMessage("gui-main-create-lore").split("\\|")));
+                lang.getLore("gui-main-create-lore")));
+
+        // Search Commands button (Slot 50, right side of Nether Star)
+        String queryLabel = hasQuery ? query : lang.getMessage("gui-none");
+        String searchLoreKey = hasQuery ? "gui-picker-search-active-lore" : "gui-picker-search-lore";
+        ItemBuilder searchBtn = ItemBuilder.of(Material.COMPASS)
+                .name(lang.getMessage("gui-picker-search"))
+                .lore(lang.getLore(searchLoreKey, queryLabel));
+        if (hasQuery) {
+            searchBtn.glow(true);
+        }
+        inv.setItem(50, searchBtn.build());
+
+        // Clear Search button when a query is active (Slot 51)
+        if (hasQuery) {
+            inv.setItem(51, createItem(Material.BARRIER,
+                    lang.getMessage("gui-picker-clear-search"),
+                    lang.getLore("gui-picker-clear-search-lore", query)));
+        }
 
         // Next Page button (Slot 52)
         if (page + 1 < totalPages) {
             inv.setItem(52, createItem(Material.ARROW,
                     lang.getMessage("gui-main-next"),
-                    lang.getMessage("gui-main-page", page + 2).split("\\|")));
+                    lang.getLore("gui-main-page", page + 2)));
         }
 
         // Help Button (Slot 53)
         inv.setItem(53, createItem(Material.BOOK,
                 lang.getMessage("gui-main-help"),
-                lang.getMessage("gui-main-help-lore").split("\\|")));
+                lang.getLore("gui-main-help-lore")));
 
         smartOpenInventory(player, inv);
+    }
+
+    private boolean matchesSearch(CustomCommandExecutor exec, String lowerQuery) {
+        if (exec.getCommandName() != null && exec.getCommandName().toLowerCase(java.util.Locale.ROOT).contains(lowerQuery)) {
+            return true;
+        }
+        String strippedDisplay = exec.getDisplayName() != null
+                ? com.fabian.xcommands.utils.ColorUtils.stripColor(exec.getDisplayName()).toLowerCase(java.util.Locale.ROOT)
+                : "";
+        if (strippedDisplay.contains(lowerQuery)) {
+            return true;
+        }
+        if (exec.getDescription() != null && exec.getDescription().toLowerCase(java.util.Locale.ROOT).contains(lowerQuery)) {
+            return true;
+        }
+        for (String alias : exec.getAliases()) {
+            if (alias != null && alias.toLowerCase(java.util.Locale.ROOT).contains(lowerQuery)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Comparator<CustomCommandExecutor> getComparator(SortMode sortMode) {
@@ -155,7 +222,8 @@ public class MainMenu extends BaseMenu {
         if (mat == null) mat = Material.COMMAND_BLOCK;
 
         List<String> lore = new ArrayList<>();
-        lore.add("§7" + executor.getDescription());
+        String descText = executor.getDescription() != null ? executor.getDescription() : "";
+        lore.add(com.fabian.xcommands.utils.ColorUtils.translate("&7" + descText));
         lore.add("");
         String statusText = executor.isRegistered()
                 ? lang.getMessage("gui-edit-reg-on")
@@ -163,6 +231,14 @@ public class MainMenu extends BaseMenu {
         String permText = (executor.getPermission() == null || executor.getPermission().isEmpty())
                 ? lang.getMessage("gui-none")
                 : executor.getPermission();
+        String rawFileBase = (executor.getOriginalName() != null && !executor.getOriginalName().trim().isEmpty())
+                ? executor.getOriginalName().trim()
+                : executor.getCommandName();
+        String fileName = com.fabian.xapi.utils.FileUtil.sanitizeYamlFileName(rawFileBase);
+        if (fileName == null || fileName.isEmpty()) {
+            fileName = rawFileBase + ".yml";
+        }
+        lore.add(lang.getMessage("gui-main-lore-file", fileName));
         lore.add(lang.getMessage("gui-main-lore-status", statusText));
         lore.add(lang.getMessage("gui-main-lore-actions", executor.getActions().size()));
         lore.add(lang.getMessage("gui-main-lore-permission", permText));

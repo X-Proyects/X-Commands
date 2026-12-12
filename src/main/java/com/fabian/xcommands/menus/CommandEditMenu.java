@@ -34,7 +34,7 @@ public class CommandEditMenu extends BaseMenu {
                 // Change Name
                 inv.setItem(10, createItem(Material.NAME_TAG,
                                 lang.getMessage("gui-edit-name"),
-                                lang.getMessage("gui-edit-name-lore", executor.getCommandName()).split("\\|")));
+                                lang.getLore("gui-edit-name-lore", executor.getCommandName())));
 
                 // Change Description
                 String descString = executor.getDescription() == null || executor.getDescription().isEmpty()
@@ -42,14 +42,14 @@ public class CommandEditMenu extends BaseMenu {
                                 : executor.getDescription();
                 inv.setItem(11, createItem(Material.BOOK,
                                 lang.getMessage("gui-edit-desc"),
-                                lang.getMessage("gui-edit-desc-lore", descString).split("\\|")));
+                                lang.getLore("gui-edit-desc-lore", descString)));
 
                 // Change Permission
                 String permString = executor.getPermission().isEmpty() ? lang.getMessage("gui-none")
                                 : executor.getPermission();
                 inv.setItem(12, createItem(Material.BARRIER,
                                 lang.getMessage("gui-edit-perm"),
-                                lang.getMessage("gui-edit-perm-lore", permString).split("\\|")));
+                                lang.getLore("gui-edit-perm-lore", permString)));
 
                 // Toggle Registration
                 Material toggleMat = executor.isRegistered() ? Material.REPEATER : Material.LEVER;
@@ -59,36 +59,34 @@ public class CommandEditMenu extends BaseMenu {
 
                 inv.setItem(13, createItem(toggleMat,
                                 lang.getMessage("gui-edit-reg"),
-                                lang.getMessage("gui-edit-reg-lore", toggleStatus).split("\\|")));
+                                lang.getLore("gui-edit-reg-lore", toggleStatus)));
 
                 // Edit Actions
                 inv.setItem(15, createItem(Material.KNOWLEDGE_BOOK,
                                 lang.getMessage("gui-edit-actions"),
-                                lang.getMessage("gui-edit-actions-lore").split("\\|")));
+                                lang.getLore("gui-edit-actions-lore")));
 
                 // Reorder Actions
                 inv.setItem(16, createItem(Material.COMPARATOR,
                                 lang.getMessage("gui-edit-reorder"),
-                                lang.getMessage("gui-edit-reorder-lore").split("\\|")));
+                                lang.getLore("gui-edit-reorder-lore")));
 
                 // Change Cooldown (Under Name)
                 inv.setItem(19, createItem(Material.CLOCK,
                                 lang.getMessage("gui-edit-cooldown"),
-                                lang.getMessage("gui-edit-cooldown-lore", String.valueOf(executor.getCooldown()))
-                                                .split("\\|")));
+                                lang.getLore("gui-edit-cooldown-lore", String.valueOf(executor.getCooldown()))));
 
                 // Change Aliases (Under Description)
                 String aliasesString = executor.getAliases().isEmpty() ? lang.getMessage("gui-none")
                                 : String.join(", ", executor.getAliases());
                 inv.setItem(20, createItem(Material.PAPER,
                                 lang.getMessage("gui-edit-alias"),
-                                lang.getMessage("gui-edit-alias-lore", aliasesString).split("\\|")));
+                                lang.getLore("gui-edit-alias-lore", aliasesString)));
 
                 // Change Interval (Under Permission)
                 inv.setItem(21, createItem(Material.COMPASS,
                                 lang.getMessage("gui-edit-interval"),
-                                lang.getMessage("gui-edit-interval-lore", String.valueOf(executor.getInterval()))
-                                                .split("\\|")));
+                                lang.getLore("gui-edit-interval-lore", String.valueOf(executor.getInterval()))));
 
                 // Change Material (Under Toggle Registration, next to Compass)
                 Material cmdMat = com.fabian.xapi.utils.InventoryUtil.matchMaterial(executor.getMaterial());
@@ -97,7 +95,7 @@ public class CommandEditMenu extends BaseMenu {
                 }
                 inv.setItem(22, createItem(cmdMat,
                                 lang.getMessage("gui-edit-material"),
-                                lang.getMessage("gui-edit-material-lore", cmdMat.name()).split("\\|")));
+                                lang.getLore("gui-edit-material-lore", cmdMat.name())));
 
                 // World Restriction (Slot 28)
                 String worldString = executor.getWorld() == null || executor.getWorld().isEmpty()
@@ -105,7 +103,7 @@ public class CommandEditMenu extends BaseMenu {
                                 : executor.getWorld();
                 inv.setItem(28, createItem(Material.GRASS_BLOCK,
                                 lang.getMessage("gui-edit-world"),
-                                lang.getMessage("gui-edit-world-lore", worldString).split("\\|")));
+                                lang.getLore("gui-edit-world-lore", worldString)));
 
                 // Change Display Name (Slot 29)
                 String displayNameString = executor.getDisplayName() == null || executor.getDisplayName().isEmpty()
@@ -113,17 +111,27 @@ public class CommandEditMenu extends BaseMenu {
                                 : executor.getDisplayName();
                 inv.setItem(29, createItem(Material.OAK_SIGN,
                                 lang.getMessage("gui-edit-displayname"),
-                                lang.getMessage("gui-edit-displayname-lore", displayNameString).split("\\|")));
+                                lang.getLore("gui-edit-displayname-lore", displayNameString)));
+
+                // Test Command (Slot 33)
+                inv.setItem(33, createItem(Material.FIREWORK_ROCKET,
+                                lang.getMessage("gui-edit-test"),
+                                lang.getLore("gui-edit-test-lore", String.valueOf(executor.getActions().size()))));
+
+                // Clone / Duplicate Command (Slot 34)
+                inv.setItem(34, createItem(Material.WRITABLE_BOOK,
+                                lang.getMessage("gui-edit-clone"),
+                                lang.getLore("gui-edit-clone-lore")));
 
                 // Save Changes (Slot 49)
                 inv.setItem(49, createItem(Material.LIME_DYE,
                                 lang.getMessage("gui-edit-save"),
-                                lang.getMessage("gui-edit-save-lore").split("\\|")));
+                                lang.getLore("gui-edit-save-lore")));
 
                 // Delete Command (Slot 53)
                 inv.setItem(53, createItem(Material.REDSTONE_BLOCK,
                                 lang.getMessage("gui-edit-delete"),
-                                lang.getMessage("gui-edit-delete-lore").split("\\|")));
+                                lang.getLore("gui-edit-delete-lore")));
 
                 // Back Button (Slot 45)
                 addBackButton(inv, 45);

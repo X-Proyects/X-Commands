@@ -1,7 +1,6 @@
 package com.fabian.xcommands.actions;
 
 import com.fabian.xcommands.XCommands;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import java.util.Map;
 import org.bukkit.inventory.ItemStack;
@@ -26,13 +25,13 @@ public class GiveAction implements Action {
             int amount = parts.length > 1 ? (int) Math.round(Double.parseDouble(parts[1].trim())) : 1;
             if (amount <= 0) amount = 1;
 
-            Material material = com.fabian.xapi.utils.InventoryUtil.matchMaterial(materialName);
-            if (material == null) {
+            ItemStack baseItem = com.fabian.xapi.utils.InventoryUtil.createItem(materialName, amount, null);
+            if (baseItem == null) {
                 XCommands.getInstance().logWarning("Invalid material in [GIVE] action: " + materialName);
                 return;
             }
 
-            com.fabian.xapi.utils.ItemBuilder builder = com.fabian.xapi.utils.InventoryUtil.builder(material).amount(amount);
+            com.fabian.xapi.utils.ItemBuilder builder = com.fabian.xapi.utils.InventoryUtil.builder(baseItem);
 
             if (parts.length > 2) {
                 String customName = parts[2].trim();

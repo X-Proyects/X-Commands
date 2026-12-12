@@ -42,27 +42,32 @@ public class TitleMenu extends BaseMenu {
         // Main Title (Slot 10)
         inv.setItem(10, createItem(Material.NAME_TAG,
                 lang.getMessage("gui-title-main"),
-                lang.getMessage("gui-title-main-lore", title.isEmpty() ? lang.getMessage("gui-none") : title).split("\\|")));
+                lang.getLore("gui-title-main-lore", title.isEmpty() ? lang.getMessage("gui-none") : title)));
 
         // Subtitle (Slot 11)
         inv.setItem(11, createItem(Material.NAME_TAG,
                 lang.getMessage("gui-title-sub"),
-                lang.getMessage("gui-title-sub-lore", subtitle.isEmpty() ? lang.getMessage("gui-none") : subtitle).split("\\|")));
+                lang.getLore("gui-title-sub-lore", subtitle.isEmpty() ? lang.getMessage("gui-none") : subtitle)));
 
         // Fade In (Slot 13)
         inv.setItem(13, createItem(Material.CLOCK,
                 lang.getMessage("gui-title-fadein"),
-                lang.getMessage("gui-title-fadein-lore", fadeIn).split("\\|")));
+                lang.getLore("gui-title-fadein-lore", fadeIn)));
 
         // Stay (Slot 14)
         inv.setItem(14, createItem(Material.CLOCK,
                 lang.getMessage("gui-title-stay"),
-                lang.getMessage("gui-title-stay-lore", stay).split("\\|")));
+                lang.getLore("gui-title-stay-lore", stay)));
 
         // Fade Out (Slot 15)
         inv.setItem(15, createItem(Material.CLOCK,
                 lang.getMessage("gui-title-fadeout"),
-                lang.getMessage("gui-title-fadeout-lore", fadeOut).split("\\|")));
+                lang.getLore("gui-title-fadeout-lore", fadeOut)));
+
+        // Preview Title (Slot 22)
+        inv.setItem(22, createItem(Material.ENDER_EYE,
+                lang.getMessage("gui-title-preview"),
+                lang.getLore("gui-title-preview-lore")));
 
         // Confirm (Slot 26)
         inv.setItem(26, createItem(Material.LIME_DYE, lang.getMessage("gui-numeric-confirm")));
@@ -73,7 +78,7 @@ public class TitleMenu extends BaseMenu {
         smartOpenInventory(player, inv);
     }
 
-    private String[] parseTitle(String action) {
+    public static String[] parseTitle(String action) {
         // Default values
         String title = "";
         String subtitle = "";
@@ -81,7 +86,7 @@ public class TitleMenu extends BaseMenu {
         String stay = "70";
         String fadeOut = "20";
 
-        if (action.contains("]")) {
+        if (action != null && action.contains("]")) {
             String content = action.substring(action.indexOf("]") + 1).trim();
             String[] parts = content.split(";");
             if (parts.length > 0)

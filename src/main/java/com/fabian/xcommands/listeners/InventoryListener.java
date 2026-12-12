@@ -14,12 +14,22 @@ import com.fabian.xcommands.menus.NumericActionMenu;
 import com.fabian.xcommands.menus.AliasMenu;
 import com.fabian.xcommands.menus.SoundMenu;
 import com.fabian.xcommands.menus.GamemodeMenu;
+import com.fabian.xcommands.menus.MaterialPickerMenu;
+import com.fabian.xcommands.menus.SoundPickerMenu;
+import com.fabian.xcommands.menus.EffectPickerMenu;
+import com.fabian.xcommands.menus.ParticlePickerMenu;
+import com.fabian.xcommands.menus.WorldPickerMenu;
+import com.fabian.xcommands.menus.SettingsMenu;
+import com.fabian.xcommands.menus.PlayerPickerMenu;
 import com.fabian.xcommands.menus.MenuHolder;
 import com.fabian.xcommands.menus.MenuHolder.MenuType;
 import com.fabian.xcommands.utils.CompatibilityUtils;
 import com.fabian.xcommands.utils.SoundUtils;
+import com.fabian.xapi.input.ChatInputManager;
 import com.fabian.xapi.scheduler.SchedulerUtil;
 import com.fabian.xapi.utils.InventoryUtil;
+import com.fabian.xapi.utils.ParticleUtil;
+import com.fabian.xapi.utils.PlayerUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -28,7 +38,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.NamespacedKey;
@@ -42,10 +51,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class InventoryListener implements Listener {
 
     private final XCommands plugin;
-    private final Map<UUID, ChatInputRequest> chatInputs = new ConcurrentHashMap<>();
     private final Map<UUID, Long> closeWarningTimestamps = new ConcurrentHashMap<>();
     private final Map<UUID, Long> scheduledTransitions = new ConcurrentHashMap<>();
-    private final Map<UUID, Object> inputTimeoutTasks = new ConcurrentHashMap<>();
     private static final long INPUT_TIMEOUT_TICKS = 600L; // 30 seconds
 
     // Cached Keys
@@ -65,12 +72,11 @@ public class InventoryListener implements Listener {
     @EventHandler
     public void onPlayerQuit(org.bukkit.event.player.PlayerQuitEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
-        chatInputs.remove(uuid);
         closeWarningTimestamps.remove(uuid);
         scheduledTransitions.remove(uuid);
-        cancelInputTimeout(uuid);
         plugin.getCommandManager().clearPlayerCooldowns(uuid);
         plugin.getGUIManager().clearPlayerSortMode(uuid);
+        plugin.getGUIManager().clearPlayerSearchQuery(uuid);
     }
 
     @EventHandler
@@ -110,7 +116,8 @@ public class InventoryListener implements Listener {
             }
         }
 
-        if (chatInputs.containsKey(uuid)) {
+        ChatInputManager chatManager = plugin.getChatInputManager();
+        if (chatManager != null && event.getPlayer() instanceof Player && chatManager.isWaiting((Player) event.getPlayer())) {
             return; // Player is typing in chat, do not warn about unsaved changes
         }
 
@@ -223,7 +230,7 @@ public class InventoryListener implements Listener {
                 break;
 
             case ACTION_EDIT:
-                handleActionEditMenu(player, clicked, cmdName, holder.getActionIndex());
+                handleActionEditMenu(event, player, clicked, cmdName, holder.getActionIndex());
                 break;
 
             case ACTION_TYPE_SELECTION:
@@ -297,6 +304,15 @@ public class InventoryListener implements Listener {
             return;
         }
 
+        // Settings button (Slot 48)
+        if (slot == 48 && clicked.getType() == Material.COMPARATOR) {
+            if (!hasPermission(player, "xcommands.admin.reload")) {
+                return;
+            }
+            scheduleTransition(player, () -> new SettingsMenu(plugin, player).open(player));
+            return;
+        }
+
         // Create Command button (Slot 49)
         if (slot == 49 && clicked.getType() == Material.NETHER_STAR) {
             if (!player.isOp() && !player.hasPermission("xcommands.admin.create")) {
@@ -304,6 +320,27 @@ public class InventoryListener implements Listener {
                 return;
             }
             requestChatInput(player, "NEW", InputType.CREATE_COMMAND, -1);
+            return;
+        }
+
+        // Search Commands button (Slot 50, right side of Nether Star)
+        if (slot == 50 && clicked.getType() == Material.COMPASS) {
+            String activeQuery = plugin.getGUIManager().getSearchQuery(player.getUniqueId());
+            if (!activeQuery.isEmpty() && event.isRightClick()) {
+                plugin.getGUIManager().setSearchQuery(player.getUniqueId(), "");
+                SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
+                plugin.getGUIManager().openMainMenu(player, 0);
+            } else {
+                requestChatInput(player, "SEARCH", InputType.COMMAND_SEARCH, -1);
+            }
+            return;
+        }
+
+        // Clear Search button (Slot 51)
+        if (slot == 51 && clicked.getType() == Material.BARRIER) {
+            plugin.getGUIManager().setSearchQuery(player.getUniqueId(), "");
+            SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.0f);
+            plugin.getGUIManager().openMainMenu(player, 0);
             return;
         }
 
@@ -364,8 +401,10 @@ public class InventoryListener implements Listener {
                 });
                 break;
 
-            case 19: // Cooldown
-                requestChatInput(player, cmdName, InputType.COMMAND_COOLDOWN, -1);
+            case 19: // Cooldown -> NumericActionMenu
+                CustomCommandExecutor cdExec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
+                double currentCooldown = cdExec != null ? cdExec.getCooldown() : 0;
+                scheduleTransition(player, () -> new NumericActionMenu(plugin).open(player, cmdName, -1, "COMMAND_COOLDOWN", currentCooldown));
                 break;
 
             case 20: // Aliases
@@ -374,20 +413,42 @@ public class InventoryListener implements Listener {
                 });
                 break;
 
-            case 21: // Interval
-                requestChatInput(player, cmdName, InputType.COMMAND_INTERVAL, -1);
+            case 21: // Interval -> NumericActionMenu
+                CustomCommandExecutor intExec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
+                double currentInterval = intExec != null ? intExec.getInterval() : 0;
+                scheduleTransition(player, () -> new NumericActionMenu(plugin).open(player, cmdName, -1, "COMMAND_INTERVAL", currentInterval));
                 break;
 
             case 22: // Material/Icon Change
-                requestChatInput(player, cmdName, InputType.COMMAND_MATERIAL, -1);
+                scheduleTransition(player, () -> MaterialPickerMenu.forCommandIcon(plugin, player, cmdName).open(player));
                 break;
 
             case 28: // World Restriction
-                requestChatInput(player, cmdName, InputType.COMMAND_WORLD, -1);
+                scheduleTransition(player, () -> WorldPickerMenu.forCommandWorld(plugin, player, cmdName).open(player));
                 break;
 
             case 29: // Display Name
                 requestChatInput(player, cmdName, InputType.COMMAND_DISPLAYNAME, -1);
+                break;
+
+            case 33: // Test Command
+                CustomCommandExecutor testExec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
+                if (testExec != null) {
+                    SoundUtils.playSound(player, "ENTITY_PLAYER_LEVELUP", 0.7f, 1.4f);
+                    plugin.getActionManager().executeActions(player, new java.util.ArrayList<>(testExec.getActions()));
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-test-executed", cmdName));
+                }
+                break;
+
+            case 34: // Clone / Duplicate Command
+                if (!hasPermission(player, "xcommands.admin.create"))
+                    return;
+                String clonedName = plugin.getCommandManager().cloneCommand(cmdName);
+                if (clonedName != null) {
+                    SoundUtils.playSound(player, "ENTITY_EXPERIENCE_ORB_PICKUP", 1.0f, 1.2f);
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-cloned", cmdName, clonedName));
+                    scheduleTransition(player, () -> plugin.getGUIManager().openCommandEditMenu(player, clonedName));
+                }
                 break;
 
             case 45: // Back Button
@@ -504,7 +565,7 @@ public class InventoryListener implements Listener {
         }
     }
 
-    private void handleActionEditMenu(Player player, ItemStack clicked, String cmdName, int actionIdx) {
+    private void handleActionEditMenu(InventoryClickEvent event, Player player, ItemStack clicked, String cmdName, int actionIdx) {
         if (clicked.getType() == Material.ARROW) {
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionsMenu(player, cmdName);
@@ -515,6 +576,25 @@ public class InventoryListener implements Listener {
         if (clicked.getType() == Material.COMPARATOR) {
             if (!hasPermission(player, "xcommands.admin.edit"))
                 return;
+
+            // Right-Click toggles '!' negation directly on conditional actions ([IF_*] <-> ![IF_*])
+            if (event.isRightClick()) {
+                CustomCommandExecutor exec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
+                if (exec != null && actionIdx >= 0 && actionIdx < exec.getActions().size()) {
+                    String current = exec.getActions().get(actionIdx).trim();
+                    String upper = current.toUpperCase(java.util.Locale.ROOT);
+                    if (upper.startsWith("[IF_") || upper.startsWith("![IF_")) {
+                        String toggled = upper.startsWith("!") ? current.substring(1) : "!" + current;
+                        plugin.getCommandManager().editAction(cmdName, actionIdx, toggled);
+                        plugin.getCommandManager().markDirty(cmdName);
+                        SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, upper.startsWith("!") ? 0.9f : 1.2f);
+                        String typeLabel = toggled.contains("]") ? toggled.substring(0, toggled.indexOf("]") + 1) : toggled;
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-condition-toggled", typeLabel));
+                        scheduleTransition(player, () -> plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIdx));
+                        return;
+                    }
+                }
+            }
 
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionTypeSelectionMenu(player, cmdName, actionIdx);
@@ -611,6 +691,10 @@ public class InventoryListener implements Listener {
                         scheduleTransition(player, () -> {
                             new GamemodeMenu(plugin).open(player, cmdName, actionIdx);
                         });
+                        break;
+
+                    case "IF_WORLD":
+                        scheduleTransition(player, () -> WorldPickerMenu.forIfWorld(plugin, player, cmdName, actionIdx).open(player));
                         break;
 
                     case "IF_OP":
@@ -751,33 +835,12 @@ public class InventoryListener implements Listener {
         }
     }
 
-    @EventHandler(priority = org.bukkit.event.EventPriority.LOWEST)
-    @SuppressWarnings("deprecation")
-    public void onChat(AsyncPlayerChatEvent event) {
-        Player player = event.getPlayer();
-        ChatInputRequest request = chatInputs.get(player.getUniqueId());
-
-        if (request == null)
-            return;
-
-        event.setCancelled(true);
-        String input = event.getMessage();
-        UUID uuid = player.getUniqueId();
-        cancelInputTimeout(uuid);
-        chatInputs.remove(uuid);
-
-        String cancelWord = com.fabian.xcommands.utils.ColorUtils.stripColor(
-                plugin.getLanguageManager().getMessage("chat-input-cancel")).trim();
-        if (input.trim().equalsIgnoreCase(cancelWord) || input.trim().equalsIgnoreCase("cancel")) {
-            player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-cancelled"));
-            SchedulerUtil.runForPlayer(plugin, player, () -> {
-                plugin.getGUIManager().openCommandEditMenu(player, request.commandName);
-            });
-            return;
-        }
-
-        SchedulerUtil.runForPlayer(plugin, player, () -> {
+    private void processChatInput(Player player, ChatInputRequest request, String input) {
             switch (request.type) {
+                case COMMAND_SEARCH:
+                    plugin.getGUIManager().setSearchQuery(player.getUniqueId(), input.trim());
+                    plugin.getGUIManager().openMainMenu(player, 0);
+                    return;
                 case COMMAND_NAME:
                     String trimmedName = input.trim();
                     if (!trimmedName.matches("[a-zA-Z0-9_]+")) {
@@ -913,17 +976,17 @@ public class InventoryListener implements Listener {
                 case CREATE_COMMAND:
                     if (!input.matches("[a-zA-Z0-9_]+")) {
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-invalid-name"));
+                        plugin.getGUIManager().openMainMenu(player);
                         return;
                     }
                     if (plugin.getCommandManager().createCommand(input)) {
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("create-success-msg"));
-                        SchedulerUtil.runForPlayer(plugin, player,
-                                () -> plugin.getGUIManager().openCommandEditMenu(player, input));
+                        plugin.getGUIManager().openCommandEditMenu(player, input);
                         return;
                     } else {
                         player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-command-exists"));
                     }
-                    SchedulerUtil.runForPlayer(plugin, player, () -> plugin.getGUIManager().openMainMenu(player));
+                    plugin.getGUIManager().openMainMenu(player);
                     return;
 
                 case TITLE_MAIN:
@@ -937,7 +1000,7 @@ public class InventoryListener implements Listener {
                     if (titleExecutor != null && request.actionIndex >= 0
                             && request.actionIndex < titleExecutor.getActions().size()) {
                         String titleAction = titleExecutor.getActions().get(request.actionIndex);
-                        String[] parts = parseTitleAction(titleAction);
+                        String[] parts = TitleMenu.parseTitle(titleAction);
 
                         // Update the appropriate field
                         switch (request.type) {
@@ -1147,27 +1210,12 @@ public class InventoryListener implements Listener {
                     if (partExec != null && request.actionIndex >= 0
                             && request.actionIndex < partExec.getActions().size()) {
                         String action = partExec.getActions().get(request.actionIndex);
-                        String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
-                        String type = "FLAME";
-                        String amount = "10";
-                        String extraOffsets = "";
-                        if (!content.isEmpty()) {
-                            if (content.contains(";")) {
-                                String[] parts = content.split(";", 3);
-                                if (parts.length > 0 && !parts[0].trim().isEmpty()) type = parts[0].trim();
-                                if (parts.length > 1 && !parts[1].trim().isEmpty()) amount = parts[1].trim();
-                                if (parts.length > 2 && !parts[2].trim().isEmpty()) extraOffsets = ";" + parts[2].trim();
-                            } else {
-                                String[] parts = content.split("\\s+");
-                                if (parts.length > 0 && !parts[0].trim().isEmpty()) type = parts[0].trim();
-                                if (parts.length == 2) {
-                                    amount = parts[1].trim();
-                                } else if (parts.length >= 4) {
-                                    if (parts.length >= 5) amount = parts[4].trim();
-                                    extraOffsets = ";" + parts[1].trim() + ";" + parts[2].trim() + ";" + parts[3].trim();
-                                }
-                            }
-                        }
+                        String[] parts = ParticleMenu.parseParticle(action);
+                        String type = parts[0];
+                        String amount = parts[1];
+                        String ox = parts[2];
+                        String oy = parts[3];
+                        String oz = parts[4];
 
                         boolean validParticle = true;
                         if (request.type == InputType.PARTICLE_TYPE) {
@@ -1176,7 +1224,12 @@ public class InventoryListener implements Listener {
                                 player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-invalid-particle"));
                                 validParticle = false;
                             } else {
-                                type = resolved.name();
+                                Object resolvedObj = resolved;
+                                if (resolvedObj instanceof Enum<?>) {
+                                    type = ((Enum<?>) resolvedObj).name();
+                                } else if (resolvedObj instanceof org.bukkit.Keyed) {
+                                    type = ((org.bukkit.Keyed) resolvedObj).getKey().getKey().toUpperCase(java.util.Locale.ROOT);
+                                }
                             }
                         } else if (request.type == InputType.PARTICLE_COUNT) {
                             try {
@@ -1189,7 +1242,7 @@ public class InventoryListener implements Listener {
                         }
 
                         if (validParticle) {
-                            String newAction = "[PARTICLE] " + type + ";" + amount + extraOffsets;
+                            String newAction = "[PARTICLE] " + type + ";" + amount + ";" + ox + ";" + oy + ";" + oz;
                             plugin.getCommandManager().editAction(request.commandName, request.actionIndex, newAction);
                             plugin.getCommandManager().markDirty(request.commandName);
                             player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
@@ -1226,21 +1279,6 @@ public class InventoryListener implements Listener {
                     break;
             }
             plugin.getGUIManager().openCommandEditMenu(player, request.commandName);
-        });
-    }
-
-    private String[] parseTitleAction(String action) {
-        String[] result = { "", "", "10", "70", "20" }; // defaults
-
-        if (action.contains("]")) {
-            String content = action.substring(action.indexOf("]") + 1).trim();
-            String[] parts = content.split(";");
-            for (int i = 0; i < Math.min(parts.length, 5); i++) {
-                result[i] = parts[i];
-            }
-        }
-
-        return result;
     }
 
     private void showActionsInChat(Player player, String commandName) {
@@ -1275,21 +1313,81 @@ public class InventoryListener implements Listener {
         return langNone + " / none";
     }
 
+    public void requestManualInput(Player player, String commandName, InputType type, int actionIndex) {
+        requestChatInput(player, commandName, type, actionIndex);
+    }
+
+    private void reopenCancelledParentMenu(Player player, ChatInputRequest request) {
+        switch (request.type) {
+            case COMMAND_SEARCH:
+            case CREATE_COMMAND:
+                plugin.getGUIManager().openMainMenu(player);
+                break;
+            case ALIAS_NEW:
+            case ALIAS_EDIT:
+                new AliasMenu(plugin).open(player, request.commandName);
+                break;
+            case ACTION_CONTENT:
+                plugin.getGUIManager().openActionEditMenu(player, request.commandName, request.actionIndex);
+                break;
+            case TITLE_MAIN:
+            case TITLE_SUB:
+            case TITLE_FADEIN:
+            case TITLE_STAY:
+            case TITLE_FADEOUT:
+                new TitleMenu(plugin).open(player, request.commandName, request.actionIndex);
+                break;
+            case TELEPORT_WORLD:
+            case TELEPORT_COORDS:
+                new TeleportMenu(plugin).open(player, request.commandName, request.actionIndex);
+                break;
+            case EFFECT_TYPE:
+            case EFFECT_DURATION:
+            case EFFECT_AMPLIFIER:
+                new EffectMenu(plugin).open(player, request.commandName, request.actionIndex);
+                break;
+            case PARTICLE_TYPE:
+            case PARTICLE_COORDS:
+            case PARTICLE_COUNT:
+                new ParticleMenu(plugin).open(player, request.commandName, request.actionIndex);
+                break;
+            case SOUND_TYPE:
+                new SoundMenu(plugin).open(player, request.commandName, request.actionIndex);
+                break;
+            case GIVE_MATERIAL:
+            case GIVE_DISPLAYNAME:
+                new GiveMenu(plugin).open(player, request.commandName, request.actionIndex);
+                break;
+            case GAMEMODE_PLAYER:
+                new GamemodeMenu(plugin).open(player, request.commandName, request.actionIndex);
+                break;
+            default:
+                plugin.getGUIManager().openCommandEditMenu(player, request.commandName);
+                break;
+        }
+    }
+
     private void requestChatInput(Player player, String commandName, InputType type, int actionIndex) {
+        ChatInputManager chatManager = plugin.getChatInputManager();
+        if (chatManager == null) {
+            return;
+        }
         UUID uuid = player.getUniqueId();
         scheduledTransitions.put(uuid, System.currentTimeMillis());
-        cancelInputTimeout(uuid);
-        chatInputs.put(uuid, new ChatInputRequest(commandName, type, actionIndex));
+        ChatInputRequest request = new ChatInputRequest(commandName, type, actionIndex);
         player.closeInventory();
         player.sendMessage("");
 
         String noneOpt = getNoneOptionLabel();
-        String cancelWord = com.fabian.xcommands.utils.ColorUtils.stripColor(
+        String rawCancel = com.fabian.xcommands.utils.ColorUtils.stripColor(
                 plugin.getLanguageManager().getMessage("chat-input-cancel")).trim();
-        if (cancelWord.isEmpty()) cancelWord = "cancel";
+        final String cancelWord = rawCancel.isEmpty() ? "cancel" : rawCancel;
 
         // Type-specific prompt
         switch (type) {
+            case COMMAND_SEARCH:
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("gui-picker-search-prompt", cancelWord));
+                break;
             case COMMAND_NAME:
             case CREATE_COMMAND:
                 player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-name", cancelWord));
@@ -1343,7 +1441,27 @@ public class InventoryListener implements Listener {
         }
 
         player.sendMessage("");
-        scheduleInputTimeout(uuid);
+
+        chatManager.prompt(
+                player,
+                null,
+                cancelWord,
+                INPUT_TIMEOUT_TICKS,
+                input -> {
+                    String trimmed = input != null ? input.trim() : "";
+                    if (trimmed.equalsIgnoreCase(cancelWord) || trimmed.equalsIgnoreCase("cancel")) {
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-cancelled"));
+                        reopenCancelledParentMenu(player, request);
+                        return;
+                    }
+                    processChatInput(player, request, input);
+                },
+                () -> {
+                    player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-cancelled"));
+                    reopenCancelledParentMenu(player, request);
+                },
+                () -> player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-timeout"))
+        );
     }
 
     private void scheduleTransition(Player player, Runnable action) {
@@ -1502,8 +1620,14 @@ public class InventoryListener implements Listener {
             }
             final String backTarget = actionType;
             scheduleTransition(player, () -> {
-                if ("GIVE_AMOUNT".equals(backTarget)) {
+                if ("COMMAND_COOLDOWN".equals(backTarget) || "COMMAND_INTERVAL".equals(backTarget)) {
+                    plugin.getGUIManager().openCommandEditMenu(player, cmdName);
+                } else if ("GIVE_AMOUNT".equals(backTarget)) {
                     new GiveMenu(plugin).open(player, cmdName, actionIndex);
+                } else if ("EFFECT_DURATION".equals(backTarget) || "EFFECT_AMPLIFIER".equals(backTarget)) {
+                    new EffectMenu(plugin).open(player, cmdName, actionIndex);
+                } else if ("PARTICLE_COUNT".equals(backTarget) || backTarget.startsWith("PARTICLE_OFFSET_")) {
+                    new ParticleMenu(plugin).open(player, cmdName, actionIndex);
                 } else if (backTarget.startsWith("SOUND_")) {
                     new SoundMenu(plugin).open(player, cmdName, actionIndex);
                 } else {
@@ -1525,20 +1649,36 @@ public class InventoryListener implements Listener {
                             PersistentDataType.DOUBLE);
                     String actionType = meta.getPersistentDataContainer()
                             .get(new NamespacedKey(plugin, "action_type_tag"), PersistentDataType.STRING);
+                    String formattedVal = NumericActionMenu.formatNumericValue(actionType, value);
+
+                    // Command-level numeric settings (actionIndex == -1)
+                    if ("COMMAND_COOLDOWN".equals(actionType)) {
+                        int cd = Math.max(0, (int) Math.round(value));
+                        plugin.getCommandManager().updateConfigValue(cmdName, "cooldown", cd);
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-cooldown-updated", String.valueOf(cd)));
+                        scheduleTransition(player, () -> plugin.getGUIManager().openCommandEditMenu(player, cmdName));
+                        return;
+                    }
+                    if ("COMMAND_INTERVAL".equals(actionType)) {
+                        int iv = Math.max(0, (int) Math.round(value));
+                        plugin.getCommandManager().updateConfigValue(cmdName, "interval", iv);
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("command-interval-updated", String.valueOf(iv)));
+                        scheduleTransition(player, () -> plugin.getGUIManager().openCommandEditMenu(player, cmdName));
+                        return;
+                    }
 
                     // Update action
                     CustomCommandExecutor exec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
                     if (exec != null && actionIndex >= 0 && actionIndex < exec.getActions().size()) {
                         String action = exec.getActions().get(actionIndex);
                         String newAction;
-                        String formattedVal = NumericActionMenu.formatNumericValue(actionType, value);
 
                         if (actionType.equals("GIVE_AMOUNT")) {
                             String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
                             String[] parts = content.split(";");
                             String material = parts.length > 0 && !parts[0].trim().isEmpty() ? parts[0].trim() : "DIAMOND";
                             String customName = parts.length > 2 ? parts[2] : "";
-                            newAction = "[GIVE] " + material + ";" + (int) value + (customName.isEmpty() ? "" : ";" + customName);
+                            newAction = "[GIVE] " + material + ";" + (int) Math.round(value) + (customName.isEmpty() ? "" : ";" + customName);
                         } else if (actionType.equals("SOUND_VOLUME")) {
                             String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
                             String[] parts = content.split(";");
@@ -1551,6 +1691,27 @@ public class InventoryListener implements Listener {
                             String sound = parts.length > 0 && !parts[0].trim().isEmpty() ? parts[0].trim() : "BLOCK_NOTE_BLOCK_PLING";
                             String volume = parts.length > 1 && !parts[1].trim().isEmpty() ? parts[1].trim() : "1.0";
                             newAction = "[SOUND] " + sound + ";" + volume + ";" + formattedVal;
+                        } else if (actionType.equals("EFFECT_DURATION") || actionType.equals("EFFECT_AMPLIFIER")) {
+                            String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
+                            String[] parts = content.split(";");
+                            String effType = parts.length > 0 && !parts[0].trim().isEmpty() ? parts[0].trim() : "SPEED";
+                            String dur = parts.length > 1 && !parts[1].trim().isEmpty() ? parts[1].trim() : "60";
+                            String amp = parts.length > 2 && !parts[2].trim().isEmpty() ? parts[2].trim() : "1";
+                            if (actionType.equals("EFFECT_DURATION")) dur = formattedVal;
+                            else amp = formattedVal;
+                            newAction = "[EFFECT] " + effType + ";" + dur + ";" + amp;
+                        } else if (actionType.equals("PARTICLE_COUNT") || actionType.startsWith("PARTICLE_OFFSET_")) {
+                            String[] parts = ParticleMenu.parseParticle(action);
+                            String pType = parts[0];
+                            String pCount = parts[1];
+                            String ox = parts[2];
+                            String oy = parts[3];
+                            String oz = parts[4];
+                            if (actionType.equals("PARTICLE_COUNT")) pCount = formattedVal;
+                            else if (actionType.equals("PARTICLE_OFFSET_X")) ox = formattedVal;
+                            else if (actionType.equals("PARTICLE_OFFSET_Y")) oy = formattedVal;
+                            else if (actionType.equals("PARTICLE_OFFSET_Z")) oz = formattedVal;
+                            newAction = "[PARTICLE] " + pType + ";" + pCount + ";" + ox + ";" + oy + ";" + oz;
                         } else {
                             String negPrefix = action.trim().startsWith("!") ? "!" : "";
                             newAction = negPrefix + "[" + actionType + "] " + formattedVal;
@@ -1564,6 +1725,10 @@ public class InventoryListener implements Listener {
                     scheduleTransition(player, () -> {
                         if (actionType.equals("GIVE_AMOUNT")) {
                             new GiveMenu(plugin).open(player, cmdName, actionIndex);
+                        } else if (actionType.equals("EFFECT_DURATION") || actionType.equals("EFFECT_AMPLIFIER")) {
+                            new EffectMenu(plugin).open(player, cmdName, actionIndex);
+                        } else if (actionType.equals("PARTICLE_COUNT") || actionType.startsWith("PARTICLE_OFFSET_")) {
+                            new ParticleMenu(plugin).open(player, cmdName, actionIndex);
                         } else if (actionType.startsWith("SOUND_")) {
                             new SoundMenu(plugin).open(player, cmdName, actionIndex);
                         } else {
@@ -1582,7 +1747,17 @@ public class InventoryListener implements Listener {
                 ItemMeta meta = centerItem.getItemMeta();
                 String actionType = meta.getPersistentDataContainer().get(new NamespacedKey(plugin, "action_type_tag"),
                         PersistentDataType.STRING);
-                double resetVal = "SOUND_PITCH".equals(actionType) ? 1.0 : 0.0;
+                double resetVal;
+                if ("SOUND_PITCH".equals(actionType)
+                        || "EFFECT_AMPLIFIER".equals(actionType)
+                        || "GIVE_AMOUNT".equals(actionType)
+                        || "PARTICLE_COUNT".equals(actionType)) {
+                    resetVal = 1.0;
+                } else if ("EFFECT_DURATION".equals(actionType)) {
+                    resetVal = 60.0;
+                } else {
+                    resetVal = 0.0;
+                }
                 meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "numeric_value"),
                         PersistentDataType.DOUBLE, resetVal);
                 com.fabian.xcommands.utils.CompatibilityUtils.setDisplayName(meta,
@@ -1612,8 +1787,25 @@ public class InventoryListener implements Listener {
                         double newValue = isAdd ? (currentValue + delta) : (currentValue - delta);
                         newValue = Math.round(newValue * 100.0) / 100.0;
 
-                        if ("DELAY".equals(actionType) || "GIVE_AMOUNT".equals(actionType)) {
+                        if ("GIVE_AMOUNT".equals(actionType)) {
+                            newValue = Math.max(1, Math.min(2304, newValue));
+                        } else if ("IF_CHANCE".equals(actionType)) {
+                            newValue = Math.max(0.0, Math.min(100.0, newValue));
+                        } else if ("DELAY".equals(actionType)
+                                || "HEAL".equals(actionType)
+                                || "FEED".equals(actionType)
+                                || "DAMAGE".equals(actionType)
+                                || "COMMAND_COOLDOWN".equals(actionType)
+                                || "COMMAND_INTERVAL".equals(actionType)) {
                             newValue = Math.max(0, newValue);
+                        } else if ("EFFECT_DURATION".equals(actionType)) {
+                            newValue = Math.max(1, newValue);
+                        } else if ("EFFECT_AMPLIFIER".equals(actionType)) {
+                            newValue = Math.max(1, Math.min(256, newValue));
+                        } else if ("PARTICLE_COUNT".equals(actionType)) {
+                            newValue = Math.max(1, Math.min(1000, newValue));
+                        } else if (actionType.startsWith("PARTICLE_OFFSET_")) {
+                            newValue = Math.max(0.0, Math.min(50.0, newValue));
                         } else if ("SOUND_VOLUME".equals(actionType)) {
                             newValue = Math.max(0.0, Math.min(10.0, newValue));
                         } else if ("SOUND_PITCH".equals(actionType)) {
@@ -1747,6 +1939,32 @@ public class InventoryListener implements Listener {
             return;
         }
 
+        // Slot 22: Live Preview Title (closes menu, shows title+subtitle, allows chat cancel, reopens on finish/cancel)
+        if (slot == 22) {
+            CustomCommandExecutor exec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
+            if (exec != null && actionIndex >= 0 && actionIndex < exec.getActions().size()) {
+                String[] parts = TitleMenu.parseTitle(exec.getActions().get(actionIndex));
+                int fadeIn = parseFlexibleIntOrDefault(parts[2], 10);
+                int stay = parseFlexibleIntOrDefault(parts[3], 70);
+                int fadeOut = parseFlexibleIntOrDefault(parts[4], 20);
+                long totalTicks = Math.max(5L, (long) fadeIn + (long) stay + (long) fadeOut);
+
+                String rawCancel = com.fabian.xcommands.utils.ColorUtils.stripColor(
+                        plugin.getLanguageManager().getMessage("chat-input-cancel")).trim();
+                String cancelWord = rawCancel.isEmpty() ? "cancel" : rawCancel;
+
+                scheduledTransitions.put(player.getUniqueId(), System.currentTimeMillis());
+                player.closeInventory();
+                PlayerUtil.sendTitle(player, parts[0], parts[1], fadeIn, stay, fadeOut);
+                SoundUtils.playSound(player, "UI_BUTTON_CLICK", 1.0f, 1.2f);
+                player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("gui-title-preview-sent", cancelWord));
+
+                long endTimeMs = System.currentTimeMillis() + (totalTicks * 50L);
+                startTitlePreviewWait(player, cmdName, actionIndex, cancelWord, endTimeMs);
+            }
+            return;
+        }
+
         // Slot 26: Confirm
         if (slot == 26) {
             scheduleTransition(player, () -> {
@@ -1760,6 +1978,69 @@ public class InventoryListener implements Listener {
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex);
             });
+        }
+    }
+
+    private void startTitlePreviewWait(Player player, String cmdName, int actionIndex, String cancelWord, long endTimeMs) {
+        ChatInputManager chatManager = plugin.getChatInputManager();
+        long remainingTicks = Math.max(1L, (endTimeMs - System.currentTimeMillis() + 49L) / 50L);
+        if (chatManager == null) {
+            CompatibilityUtils.runPlayerTaskLater(plugin, player, () -> {
+                if (player.isOnline()) {
+                    new TitleMenu(plugin).open(player, cmdName, actionIndex);
+                }
+            }, remainingTicks);
+            return;
+        }
+        chatManager.prompt(
+                player,
+                null,
+                cancelWord,
+                remainingTicks,
+                input -> {
+                    String trimmed = input != null ? input.trim() : "";
+                    if (trimmed.equalsIgnoreCase(cancelWord) || trimmed.equalsIgnoreCase("cancel")) {
+                        cancelTitlePreview(player, cmdName, actionIndex);
+                    } else {
+                        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("gui-title-preview-cancel-hint", cancelWord));
+                        startTitlePreviewWait(player, cmdName, actionIndex, cancelWord, endTimeMs);
+                    }
+                },
+                () -> cancelTitlePreview(player, cmdName, actionIndex),
+                () -> {
+                    if (player.isOnline()) {
+                        new TitleMenu(plugin).open(player, cmdName, actionIndex);
+                    }
+                }
+        );
+    }
+
+    private void cancelTitlePreview(Player player, String cmdName, int actionIndex) {
+        if (!player.isOnline()) {
+            return;
+        }
+        try {
+            player.resetTitle();
+        } catch (Throwable ignored) {
+            PlayerUtil.sendTitle(player, "", "", 0, 1, 0);
+        }
+        player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("input-cancelled"));
+        new TitleMenu(plugin).open(player, cmdName, actionIndex);
+    }
+
+    private int parseFlexibleIntOrDefault(String raw, int fallback) {
+        try {
+            return Math.max(0, (int) Math.round(Double.parseDouble(raw.trim())));
+        } catch (Exception ignored) {
+            return fallback;
+        }
+    }
+
+    private double parseFlexibleDoubleOrDefault(String raw, double fallback) {
+        try {
+            return Double.parseDouble(raw.trim().replace(",", "."));
+        } catch (Exception ignored) {
+            return fallback;
         }
     }
 
@@ -1813,9 +2094,9 @@ public class InventoryListener implements Listener {
         return true;
     }
 
-    private enum InputType {
+    public enum InputType {
         COMMAND_NAME, COMMAND_DESCRIPTION, COMMAND_PERMISSION, COMMAND_WORLD, COMMAND_DISPLAYNAME,
-        COMMAND_COOLDOWN, COMMAND_INTERVAL, COMMAND_ALIAS, COMMAND_MATERIAL,
+        COMMAND_COOLDOWN, COMMAND_INTERVAL, COMMAND_ALIAS, COMMAND_MATERIAL, COMMAND_SEARCH,
         ALIAS_NEW, ALIAS_EDIT,
         ACTION_CONTENT, CREATE_COMMAND,
         TITLE_MAIN, TITLE_SUB, TITLE_FADEIN, TITLE_STAY, TITLE_FADEOUT,
@@ -1849,7 +2130,7 @@ public class InventoryListener implements Listener {
         } else if (slot == 13) {
             requestChatInput(player, cmdName, InputType.TELEPORT_COORDS, actionIndex);
         } else if (slot == 15) {
-            requestChatInput(player, cmdName, InputType.TELEPORT_WORLD, actionIndex);
+            scheduleTransition(player, () -> WorldPickerMenu.forTeleportWorld(plugin, player, cmdName, actionIndex).open(player));
         } else if (slot == 26) {
             CustomCommandExecutor exec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
             if (exec != null && actionIndex >= 0 && actionIndex < exec.getActions().size()) {
@@ -1872,12 +2153,21 @@ public class InventoryListener implements Listener {
         if (clicked == null || !clicked.hasItemMeta()) return;
         int slot = event.getSlot();
 
+        CustomCommandExecutor exec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
+        if (exec == null || actionIndex < 0 || actionIndex >= exec.getActions().size()) return;
+
+        String action = exec.getActions().get(actionIndex);
+        String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
+        String[] parts = content.isEmpty() ? new String[0] : content.split(";");
+        double currentDuration = parts.length > 1 ? parseFlexibleDoubleOrDefault(parts[1], 60) : 60;
+        double currentAmplifier = parts.length > 2 ? parseFlexibleDoubleOrDefault(parts[2], 1) : 1;
+
         if (slot == 11) {
-            requestChatInput(player, cmdName, InputType.EFFECT_TYPE, actionIndex);
+            scheduleTransition(player, () -> new EffectPickerMenu(plugin, player, cmdName, actionIndex).open(player));
         } else if (slot == 13) {
-            requestChatInput(player, cmdName, InputType.EFFECT_DURATION, actionIndex);
+            scheduleTransition(player, () -> new NumericActionMenu(plugin).open(player, cmdName, actionIndex, "EFFECT_DURATION", currentDuration));
         } else if (slot == 15) {
-            requestChatInput(player, cmdName, InputType.EFFECT_AMPLIFIER, actionIndex);
+            scheduleTransition(player, () -> new NumericActionMenu(plugin).open(player, cmdName, actionIndex, "EFFECT_AMPLIFIER", currentAmplifier));
         } else if (slot == 26) {
             scheduleTransition(player, () -> plugin.getGUIManager().openActionsMenu(player, cmdName));
         } else if (slot == 18) {
@@ -1891,19 +2181,37 @@ public class InventoryListener implements Listener {
         if (clicked == null || !clicked.hasItemMeta()) return;
         int slot = event.getSlot();
 
-        if (slot == 11) {
-            requestChatInput(player, cmdName, InputType.PARTICLE_TYPE, actionIndex);
+        CustomCommandExecutor exec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
+        if (exec == null || actionIndex < 0 || actionIndex >= exec.getActions().size()) return;
+
+        String action = exec.getActions().get(actionIndex);
+        String[] parsed = ParticleMenu.parseParticle(action);
+        String type = parsed[0];
+        double count = Math.max(1, parseFlexibleIntOrDefault(parsed[1], 10));
+        double ox = parseFlexibleDoubleOrDefault(parsed[2], 0.0);
+        double oy = parseFlexibleDoubleOrDefault(parsed[3], 0.0);
+        double oz = parseFlexibleDoubleOrDefault(parsed[4], 0.0);
+
+        if (slot == 10) {
+            scheduleTransition(player, () -> new ParticlePickerMenu(plugin, player, cmdName, actionIndex).open(player));
+        } else if (slot == 11) {
+            scheduleTransition(player, () -> new NumericActionMenu(plugin).open(player, cmdName, actionIndex, "PARTICLE_COUNT", count));
+        } else if (slot == 13) {
+            scheduleTransition(player, () -> new NumericActionMenu(plugin).open(player, cmdName, actionIndex, "PARTICLE_OFFSET_X", ox));
+        } else if (slot == 14) {
+            scheduleTransition(player, () -> new NumericActionMenu(plugin).open(player, cmdName, actionIndex, "PARTICLE_OFFSET_Y", oy));
         } else if (slot == 15) {
-            requestChatInput(player, cmdName, InputType.PARTICLE_COUNT, actionIndex);
+            scheduleTransition(player, () -> new NumericActionMenu(plugin).open(player, cmdName, actionIndex, "PARTICLE_OFFSET_Z", oz));
+        } else if (slot == 22) {
+            org.bukkit.Location previewLoc = player.getEyeLocation().add(player.getLocation().getDirection().multiply(2.5));
+            ParticleUtil.spawn(previewLoc, type, Math.max(1, Math.min(250, (int) Math.round(count))), ox, oy, oz, 0.02);
+            SoundUtils.playSound(player, "ENTITY_EXPERIENCE_ORB_PICKUP", 0.8f, 1.3f);
+            player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("gui-particle-preview-sent", type));
         } else if (slot == 26) {
-            CustomCommandExecutor exec = plugin.getCommandManager().getCustomCommands().get(cmdName.toLowerCase());
-            if (exec != null && actionIndex >= 0 && actionIndex < exec.getActions().size()) {
-                String action = exec.getActions().get(actionIndex);
-                String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
-                if (content.isEmpty()) {
-                    plugin.getCommandManager().editAction(cmdName, actionIndex, "[PARTICLE] FLAME;10");
-                    plugin.getCommandManager().markDirty(cmdName);
-                }
+            String content = action.contains("]") ? action.substring(action.indexOf("]") + 1).trim() : "";
+            if (content.isEmpty()) {
+                plugin.getCommandManager().editAction(cmdName, actionIndex, "[PARTICLE] FLAME;10;0.0;0.0;0.0");
+                plugin.getCommandManager().markDirty(cmdName);
             }
             scheduleTransition(player, () -> plugin.getGUIManager().openActionsMenu(player, cmdName));
         } else if (slot == 18) {
@@ -1933,7 +2241,7 @@ public class InventoryListener implements Listener {
         final double pitch = tmpPitch;
 
         if (slot == 11) { // Sound Select
-            requestChatInput(player, cmdName, InputType.SOUND_TYPE, actionIndex);
+            scheduleTransition(player, () -> new SoundPickerMenu(plugin, player, cmdName, actionIndex).open(player));
         } else if (slot == 13) { // Volume
             scheduleTransition(player, () -> {
                 new NumericActionMenu(plugin).open(player, cmdName, actionIndex, "SOUND_VOLUME", volume);
@@ -1996,7 +2304,7 @@ public class InventoryListener implements Listener {
                 player.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("action-updated"));
                 scheduleTransition(player, () -> new GamemodeMenu(plugin).open(player, cmdName, actionIndex));
             } else {
-                requestChatInput(player, cmdName, InputType.GAMEMODE_PLAYER, actionIndex);
+                scheduleTransition(player, () -> new PlayerPickerMenu(plugin, player, cmdName, actionIndex).open(player));
             }
             return;
         }
@@ -2059,7 +2367,7 @@ public class InventoryListener implements Listener {
 
         // Material (Slot 11)
         if (slot == 11) {
-            requestChatInput(player, cmdName, InputType.GIVE_MATERIAL, actionIndex);
+            scheduleTransition(player, () -> MaterialPickerMenu.forGiveAction(plugin, player, cmdName, actionIndex).open(player));
             return;
         }
 
@@ -2074,27 +2382,6 @@ public class InventoryListener implements Listener {
             scheduleTransition(player, () -> {
                 plugin.getGUIManager().openActionEditMenu(player, cmdName, actionIndex);
             });
-        }
-    }
-
-    private void scheduleInputTimeout(UUID uuid) {
-        Object task = CompatibilityUtils.runGlobalTaskLater(plugin, () -> {
-            if (chatInputs.remove(uuid) != null) {
-                Player p = Bukkit.getPlayer(uuid);
-                if (p != null && p.isOnline()) {
-                    p.sendMessage(plugin.getLanguageManager().getMessageWithPrefix("chat-input-timeout"));
-                }
-            }
-        }, INPUT_TIMEOUT_TICKS);
-        if (task != null) {
-            inputTimeoutTasks.put(uuid, task);
-        }
-    }
-
-    private void cancelInputTimeout(UUID uuid) {
-        Object task = inputTimeoutTasks.remove(uuid);
-        if (task != null) {
-            CompatibilityUtils.cancelTask(task);
         }
     }
 

@@ -28,12 +28,12 @@ public class ConfirmDeleteMenu extends BaseMenu {
         // Confirm button
         inv.setItem(11, createItem(Material.LIME_CONCRETE,
                 lang.getMessage("gui-confirm-yes"),
-                lang.getMessage("gui-confirm-yes-lore").split("\\|")));
+                lang.getLore("gui-confirm-yes-lore")));
 
         // Cancel button
         inv.setItem(15, createItem(Material.RED_CONCRETE,
                 lang.getMessage("gui-confirm-no"),
-                lang.getMessage("gui-confirm-no-lore").split("\\|")));
+                lang.getLore("gui-confirm-no-lore")));
 
         smartOpenInventory(player, inv);
     }

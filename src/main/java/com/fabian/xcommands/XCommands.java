@@ -4,6 +4,7 @@ import com.fabian.xcommands.managers.DependencyManager;
 import com.fabian.xcommands.commands.XCCommand;
 import com.fabian.xcommands.managers.*;
 import com.fabian.xapi.XAPI;
+import com.fabian.xapi.input.ChatInputManager;
 import com.fabian.xapi.update.UpdateChecker;
 import com.fabian.xcommands.utils.DebugLogger;
 import com.fabian.xcommands.utils.EconomyUtils;
@@ -33,6 +34,8 @@ public class XCommands extends JavaPlugin {
     private CooldownManager cooldownManager;
     private CommandManager commandManager;
     private GUIManager guiManager;
+    private InventoryListener inventoryListener;
+    private ChatInputManager chatInputManager;
     private CommandInterceptorListener commandInterceptorListener;
     private CommandFilterListener commandFilterListener;
     private UpdateChecker updateChecker;
@@ -151,7 +154,10 @@ public class XCommands extends JavaPlugin {
 
             // Register listeners
             getServer().getPluginManager().registerEvents(new UpdateListener(this), this);
-            getServer().getPluginManager().registerEvents(new InventoryListener(this), this);
+            this.inventoryListener = new InventoryListener(this);
+            getServer().getPluginManager().registerEvents(this.inventoryListener, this);
+            this.chatInputManager = XAPI.createChatInputManager(this);
+            XAPI.registerMenuListener(this);
             commandFilterListener = new CommandFilterListener(
                     this,
                     java.util.Arrays.asList("x-commands", "xcommands"),
@@ -223,6 +229,10 @@ public class XCommands extends JavaPlugin {
             return;
         }
         DebugLogger.debug("Init", "Plugin disabling...");
+        if (chatInputManager != null) {
+            chatInputManager.unregister();
+            chatInputManager = null;
+        }
         if (commandFilterListener != null) {
             commandFilterListener.unregister();
             commandFilterListener = null;
@@ -386,6 +396,20 @@ public class XCommands extends JavaPlugin {
      */
     public GUIManager getGUIManager() {
         return guiManager;
+    }
+
+    /**
+     * Gets the inventory listener
+     */
+    public InventoryListener getInventoryListener() {
+        return inventoryListener;
+    }
+
+    /**
+     * Gets the X-API chat input manager
+     */
+    public ChatInputManager getChatInputManager() {
+        return chatInputManager;
     }
 
     /**

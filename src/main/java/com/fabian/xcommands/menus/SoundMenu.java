@@ -47,17 +47,17 @@ public class SoundMenu extends BaseMenu {
         // Sound Selection
         inv.setItem(11, createItem(Material.JUKEBOX,
                 lang.getMessage("gui-sound-select"),
-                lang.getMessage("gui-sound-select-lore", sound).split("\\|")));
+                lang.getLore("gui-sound-select-lore", sound)));
 
         // Volume
         inv.setItem(13, createItem(Material.BELL,
                 lang.getMessage("gui-sound-volume"),
-                lang.getMessage("gui-sound-volume-lore", String.valueOf(volume)).split("\\|")));
+                lang.getLore("gui-sound-volume-lore", String.valueOf(volume))));
 
         // Pitch
         inv.setItem(15, createItem(Material.NOTE_BLOCK,
                 lang.getMessage("gui-sound-pitch"),
-                lang.getMessage("gui-sound-pitch-lore", String.valueOf(pitch)).split("\\|")));
+                lang.getLore("gui-sound-pitch-lore", String.valueOf(pitch))));
 
         // Confirm Button
         inv.setItem(26, createItem(Material.LIME_DYE, lang.getMessage("gui-numeric-confirm")));

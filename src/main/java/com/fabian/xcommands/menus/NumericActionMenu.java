@@ -21,12 +21,18 @@ public class NumericActionMenu extends BaseMenu {
 
         // Action types that use decimal display (others use integer)
         private static final java.util.Set<String> DECIMAL_TYPES = new java.util.HashSet<>(
-                java.util.Arrays.asList("HEAL", "FEED", "IF_CHANCE", "IF_MONEY", "SOUND_VOLUME", "SOUND_PITCH"));
+                java.util.Arrays.asList(
+                        "HEAL", "FEED", "IF_CHANCE", "IF_MONEY",
+                        "SOUND_VOLUME", "SOUND_PITCH",
+                        "PARTICLE_OFFSET_X", "PARTICLE_OFFSET_Y", "PARTICLE_OFFSET_Z"
+                ));
 
         public static String formatNumericValue(String actionType, double value) {
-                boolean isDecimal = DECIMAL_TYPES.contains(actionType) || actionType.startsWith("SOUND_");
+                boolean isDecimal = DECIMAL_TYPES.contains(actionType)
+                        || actionType.startsWith("SOUND_")
+                        || actionType.startsWith("PARTICLE_OFFSET_");
                 if (!isDecimal) {
-                        return String.valueOf((int) value);
+                        return String.valueOf((int) Math.round(value));
                 }
                 BigDecimal bd = BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros();
                 String s = bd.toPlainString();
@@ -65,8 +71,24 @@ public class NumericActionMenu extends BaseMenu {
                         steps = new String[]{ "0.1", "0.2", "0.5", "1", "2", "5", "10" };
                 } else if ("SOUND_PITCH".equals(actionType)) {
                         steps = new String[]{ "0.05", "0.1", "0.2", "0.3", "0.5", "0.8", "1" };
+                } else if (actionType.startsWith("PARTICLE_OFFSET_")) {
+                        steps = new String[]{ "0.05", "0.1", "0.25", "0.5", "1", "2", "5" };
                 } else if ("DELAY".equals(actionType)) {
                         steps = new String[]{ "1", "2", "5", "10", "20", "40", "60" };
+                } else if ("EFFECT_AMPLIFIER".equals(actionType)) {
+                        steps = new String[]{ "1", "2", "3", "5", "10", "25", "50" };
+                } else if ("COMMAND_COOLDOWN".equals(actionType)
+                                || "COMMAND_INTERVAL".equals(actionType)
+                                || "EFFECT_DURATION".equals(actionType)) {
+                        steps = new String[]{ "1", "5", "10", "30", "60", "300", "600" };
+                } else if ("PARTICLE_COUNT".equals(actionType)) {
+                        steps = new String[]{ "1", "5", "10", "25", "50", "100", "250" };
+                } else if ("GIVE_AMOUNT".equals(actionType)) {
+                        steps = new String[]{ "1", "2", "4", "8", "16", "32", "64" };
+                } else if ("HEAL".equals(actionType) || "FEED".equals(actionType) || "DAMAGE".equals(actionType)) {
+                        steps = new String[]{ "0.5", "1", "2", "4", "5", "10", "20" };
+                } else if ("IF_CHANCE".equals(actionType)) {
+                        steps = new String[]{ "1", "5", "10", "15", "25", "50", "100" };
                 } else {
                         steps = new String[]{ "1", "5", "10", "50", "100", "1000", "5000" };
                 }

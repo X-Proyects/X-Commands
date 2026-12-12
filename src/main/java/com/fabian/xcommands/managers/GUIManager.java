@@ -22,6 +22,7 @@ public class GUIManager {
         private final ActionTypeSelectionMenu actionTypeSelectionMenu;
         private final ConfirmDeleteMenu confirmDeleteMenu;
         private final Map<UUID, MainMenu.SortMode> playerSortModes = new ConcurrentHashMap<>();
+        private final Map<UUID, String> playerSearchQueries = new ConcurrentHashMap<>();
 
         public GUIManager(XCommands plugin) {
                 this.mainMenu = new MainMenu(plugin);
@@ -48,6 +49,22 @@ public class GUIManager {
                 playerSortModes.remove(uuid);
         }
 
+        public String getSearchQuery(UUID uuid) {
+                return playerSearchQueries.getOrDefault(uuid, "");
+        }
+
+        public void setSearchQuery(UUID uuid, String query) {
+                if (query == null || query.trim().isEmpty()) {
+                        playerSearchQueries.remove(uuid);
+                } else {
+                        playerSearchQueries.put(uuid, query.trim());
+                }
+        }
+
+        public void clearPlayerSearchQuery(UUID uuid) {
+                playerSearchQueries.remove(uuid);
+        }
+
         /**
          * Opens the main menu with all custom commands (default page 0)
          */
@@ -60,7 +77,8 @@ public class GUIManager {
          * Opens the main menu with all custom commands on a specific page
          */
         public void openMainMenu(Player player, int page) {
-                mainMenu.open(player, page, getSortMode(player.getUniqueId()));
+                UUID uuid = player.getUniqueId();
+                mainMenu.open(player, page, getSortMode(uuid), getSearchQuery(uuid));
         }
 
         /**

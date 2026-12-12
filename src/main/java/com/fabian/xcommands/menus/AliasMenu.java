@@ -45,13 +45,13 @@ public class AliasMenu extends BaseMenu {
             String alias = aliases.get(i);
             inv.setItem(ALIAS_SLOTS[i], createItem(Material.PAPER,
                     "&e" + alias,
-                    lang.getMessage("gui-alias-edit-lore", alias).split("\\|")));
+                    lang.getLore("gui-alias-edit-lore", alias)));
         }
 
         // Add Alias button
         inv.setItem(31, createItem(Material.EMERALD,
                 lang.getMessage("gui-alias-add"),
-                lang.getMessage("gui-alias-add-lore").split("\\|")));
+                lang.getLore("gui-alias-add-lore")));
 
         // Back Button
         addBackButton(inv, 27);

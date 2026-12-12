@@ -98,6 +98,18 @@ public class XCCommand implements CommandExecutor, TabCompleter {
             case "forcemessages":
                 return forceMessagesCommand.execute(sender, args);
 
+            case "settings":
+                if (!sender.hasPermission("xcommands.admin.reload")) {
+                    com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("no-permission"));
+                    return true;
+                }
+                if (!(sender instanceof Player)) {
+                    com.fabian.xcommands.utils.CompatibilityUtils.sendMessage(sender, plugin.getLanguageManager().getMessageWithPrefix("player-only"));
+                    return true;
+                }
+                new com.fabian.xcommands.menus.SettingsMenu(plugin, (Player) sender).open((Player) sender);
+                return true;
+
             case "version":
                 return sendVersionInfo(sender);
 
@@ -136,6 +148,7 @@ public class XCCommand implements CommandExecutor, TabCompleter {
         // Map of permission -> language key
         String[][] entries = {
             { "xcommands.admin.gui",     "help-gui"     },
+            { "xcommands.admin.reload",  "help-settings"},
             { "xcommands.admin.locate",  "help-locate"  },
             { "xcommands.admin.forcemessages", "help-forcemessages" },
             { "xcommands.admin.reload",  "help-reload"  },
@@ -176,6 +189,7 @@ public class XCCommand implements CommandExecutor, TabCompleter {
             String input = args[0].toLowerCase();
             String[][] allSubs = {
                 { "-gui",    "xcommands.admin.gui"     },
+                { "settings","xcommands.admin.reload"  },
                 { "help",    "xcommands.admin"         },
                 { "reload",  "xcommands.admin.reload"  },
                 { "update",  "xcommands.admin.update"  },

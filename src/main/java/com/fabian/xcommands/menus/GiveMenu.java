@@ -40,17 +40,17 @@ public class GiveMenu extends BaseMenu {
         // Material (Slot 11)
         inv.setItem(11, createItem(Material.CHEST,
                 lang.getMessage("gui-give-material"),
-                lang.getMessage("gui-give-material-lore", material).split("\\|")));
+                lang.getLore("gui-give-material-lore", material)));
 
         // Amount (Slot 13)
         inv.setItem(13, createItem(Material.GOLD_INGOT,
                 lang.getMessage("gui-give-amount"),
-                lang.getMessage("gui-give-amount-lore", amount).split("\\|")));
+                lang.getLore("gui-give-amount-lore", amount)));
 
         // Custom Name (Slot 15)
         inv.setItem(15, createItem(Material.NAME_TAG,
                 lang.getMessage("gui-give-name"),
-                lang.getMessage("gui-give-name-lore", customName.isEmpty() ? lang.getMessage("gui-none") : customName).split("\\|")));
+                lang.getLore("gui-give-name-lore", customName.isEmpty() ? lang.getMessage("gui-none") : customName)));
 
         // Confirm (Slot 26)
         inv.setItem(26, createItem(Material.LIME_DYE, lang.getMessage("gui-numeric-confirm")));

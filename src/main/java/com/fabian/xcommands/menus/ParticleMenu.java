@@ -24,11 +24,13 @@ public class ParticleMenu extends BaseMenu {
 
         String currentAction = executor.getActions().get(actionIndex);
 
-        // Parse: [PARTICLE] type;amount[;ox;oy;oz]
+        // Parse: [PARTICLE] type;amount;ox;oy;oz
         String[] parts = parseParticle(currentAction);
         String type = parts[0];
         String amount = parts[1];
-        String offsets = parts[2];
+        String offsetX = parts[2];
+        String offsetY = parts[3];
+        String offsetZ = parts[4];
 
         Inventory inv = createInventory(
                 new MenuHolder(MenuType.PARTICLE_MENU, commandName, actionIndex),
@@ -37,28 +39,35 @@ public class ParticleMenu extends BaseMenu {
 
         fillBackground(inv);
 
-        // Particle Type (Slot 11)
-        inv.setItem(11, createItem(Material.BLAZE_POWDER,
+        // Particle Type (Slot 10)
+        inv.setItem(10, createItem(Material.BLAZE_POWDER,
                 lang.getMessage("gui-particle-type"),
-                lang.getMessage("gui-particle-type-lore", type).split("\\|")));
+                lang.getLore("gui-particle-type-lore", type)));
 
-        // Amount (Slot 15)
-        String[] amountLore = lang.getMessage("gui-particle-amount-lore", amount).split("\\|");
-        if (!offsets.isEmpty()) {
-            java.util.List<String> loreList = new java.util.ArrayList<>();
-            loreList.add(amountLore[0]);
-            loreList.add(lang.getMessage("gui-particle-offsets", offsets));
-            for (int i = 1; i < amountLore.length; i++) {
-                loreList.add(amountLore[i]);
-            }
-            inv.setItem(15, createItem(Material.GOLD_NUGGET,
-                    lang.getMessage("gui-particle-amount"),
-                    loreList.toArray(new String[0])));
-        } else {
-            inv.setItem(15, createItem(Material.GOLD_NUGGET,
-                    lang.getMessage("gui-particle-amount"),
-                    amountLore));
-        }
+        // Amount (Slot 11)
+        inv.setItem(11, createItem(Material.GOLD_NUGGET,
+                lang.getMessage("gui-particle-amount"),
+                lang.getLore("gui-particle-amount-lore", amount)));
+
+        // Offset X (Slot 13)
+        inv.setItem(13, createItem(Material.REDSTONE,
+                lang.getMessage("gui-particle-offset-x"),
+                lang.getLore("gui-particle-offset-lore", offsetX)));
+
+        // Offset Y (Slot 14)
+        inv.setItem(14, createItem(Material.EMERALD,
+                lang.getMessage("gui-particle-offset-y"),
+                lang.getLore("gui-particle-offset-lore", offsetY)));
+
+        // Offset Z (Slot 15)
+        inv.setItem(15, createItem(Material.LAPIS_LAZULI,
+                lang.getMessage("gui-particle-offset-z"),
+                lang.getLore("gui-particle-offset-lore", offsetZ)));
+
+        // Live Preview (Slot 22)
+        inv.setItem(22, createItem(Material.ENDER_EYE,
+                lang.getMessage("gui-particle-preview"),
+                lang.getLore("gui-particle-preview-lore")));
 
         // Confirm (Slot 26)
         inv.setItem(26, createItem(Material.LIME_DYE, lang.getMessage("gui-numeric-confirm")));
@@ -69,32 +78,35 @@ public class ParticleMenu extends BaseMenu {
         smartOpenInventory(player, inv);
     }
 
-    private String[] parseParticle(String action) {
+    public static String[] parseParticle(String action) {
         String type = "FLAME";
         String amount = "10";
-        String offsets = "";
+        String offsetX = "0.0";
+        String offsetY = "0.0";
+        String offsetZ = "0.0";
 
-        if (action.contains("]")) {
+        if (action != null && action.contains("]")) {
             String content = action.substring(action.indexOf("]") + 1).trim();
             if (!content.isEmpty()) {
                 if (content.contains(";")) {
-                    String[] parts = content.split(";", 3);
-                    if (parts.length > 0 && !parts[0].trim().isEmpty())
-                        type = parts[0].trim();
-                    if (parts.length > 1 && !parts[1].trim().isEmpty())
-                        amount = parts[1].trim();
-                    if (parts.length > 2 && !parts[2].trim().isEmpty())
-                        offsets = parts[2].trim().replace(";", ", ");
+                    String[] parts = content.split(";");
+                    if (parts.length > 0 && !parts[0].trim().isEmpty()) type = parts[0].trim();
+                    if (parts.length > 1 && !parts[1].trim().isEmpty()) amount = parts[1].trim();
+                    if (parts.length > 2 && !parts[2].trim().isEmpty()) offsetX = parts[2].trim();
+                    if (parts.length > 3 && !parts[3].trim().isEmpty()) offsetY = parts[3].trim();
+                    if (parts.length > 4 && !parts[4].trim().isEmpty()) offsetZ = parts[4].trim();
                 } else {
                     String[] parts = content.split("\\s+");
-                    if (parts.length > 0 && !parts[0].trim().isEmpty())
-                        type = parts[0].trim();
+                    if (parts.length > 0 && !parts[0].trim().isEmpty()) type = parts[0].trim();
                     if (parts.length == 2) {
                         amount = parts[1].trim();
                     } else if (parts.length >= 4) {
-                        if (parts.length >= 5)
+                        offsetX = parts[1].trim();
+                        offsetY = parts[2].trim();
+                        offsetZ = parts[3].trim();
+                        if (parts.length >= 5) {
                             amount = parts[4].trim();
-                        offsets = parts[1].trim() + ", " + parts[2].trim() + ", " + parts[3].trim();
+                        }
                     }
                 }
             }
@@ -107,6 +119,6 @@ public class ParticleMenu extends BaseMenu {
             }
         }
 
-        return new String[] { type, amount, offsets };
+        return new String[] { type, amount, offsetX, offsetY, offsetZ };
     }
 }

@@ -43,17 +43,17 @@ public class TeleportMenu extends BaseMenu {
         // Current Location Button (Slot 11)
         inv.setItem(11, createItem(Material.COMPASS,
                 lang.getMessage("gui-teleport-current"),
-                lang.getMessage("gui-teleport-current-lore")));
+                lang.getLore("gui-teleport-current-lore")));
 
         // Manual Coordinates (Slot 13)
         inv.setItem(13, createItem(Material.PAPER,
                 lang.getMessage("gui-teleport-coords"),
-                lang.getMessage("gui-teleport-coords-lore", x, y, z, yaw, pitch).split("\\|")));
+                lang.getLore("gui-teleport-coords-lore", x, y, z, yaw, pitch)));
 
         // World (Slot 15)
         inv.setItem(15, createItem(Material.GRASS_BLOCK,
                 lang.getMessage("gui-teleport-world"),
-                lang.getMessage("gui-teleport-world-lore", world).split("\\|")));
+                lang.getLore("gui-teleport-world-lore", world)));
 
         // Confirm (Slot 26)
         inv.setItem(26, createItem(Material.LIME_DYE, lang.getMessage("gui-numeric-confirm")));

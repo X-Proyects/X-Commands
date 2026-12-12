@@ -9,6 +9,8 @@ import com.fabian.xcommands.utils.DebugLogger;
 import java.io.File;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Manages language files and message retrieval by delegating to X-API's
@@ -18,6 +20,7 @@ import java.util.Locale;
 public class LanguageManager {
 
     private static final String[] DEFAULT_LANGUAGES = {"en", "es", "ja", "pt", "ru", "custom"};
+    private static final Pattern ARG_PATTERN = Pattern.compile("\\{(\\d+)}");
 
     private final XCommands plugin;
     private com.fabian.xapi.language.LanguageManager delegate;
@@ -95,6 +98,58 @@ public class LanguageManager {
 
     public String getMessage(String key, Object... args) {
         return delegate.getMessage(key, args);
+    }
+
+    /**
+     * Resolves a pipe-delimited lore message into individual color-translated lines.
+     * Splitting BEFORE color translation prevents Adventure/LegacyComponentSerializer from
+     * stripping repeated color codes across lines (which causes uncolored lines to render dark purple).
+     */
+    public String[] getLore(String key, Object... args) {
+        String raw = delegate.getRawMessage(key);
+        if (raw == null) {
+            return new String[]{ColorUtils.translate("&cMessage not found: " + key)};
+        }
+        String rawPrefix = plugin.getConfigManager().getPrefix();
+        String resolved = rawPrefix != null ? raw.replace("%prefix%", rawPrefix) : raw;
+        if (args != null && args.length > 0 && resolved.indexOf('{') != -1) {
+            Matcher matcher = ARG_PATTERN.matcher(resolved);
+            StringBuffer sb = new StringBuffer();
+            while (matcher.find()) {
+                int idx;
+                try {
+                    idx = Integer.parseInt(matcher.group(1));
+                } catch (NumberFormatException e) {
+                    idx = -1;
+                }
+                if (idx >= 0 && idx < args.length) {
+                    String replacement = args[idx] != null ? String.valueOf(args[idx]) : "";
+                    matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
+                } else {
+                    matcher.appendReplacement(sb, Matcher.quoteReplacement(matcher.group(0)));
+                }
+            }
+            matcher.appendTail(sb);
+            resolved = sb.toString();
+        }
+        String[] parts = resolved.split("\\|");
+        for (int i = 0; i < parts.length; i++) {
+            String line = parts[i];
+            if (line == null || line.trim().isEmpty()) {
+                parts[i] = " ";
+            } else {
+                String translated = ColorUtils.translate(line);
+                if (translated == null || translated.trim().isEmpty()) {
+                    parts[i] = " ";
+                } else {
+                    if (!translated.startsWith("\u00a7")) {
+                        translated = "\u00a77" + translated;
+                    }
+                    parts[i] = translated;
+                }
+            }
+        }
+        return parts;
     }
 
     public String getMessageWithPrefix(String key) {

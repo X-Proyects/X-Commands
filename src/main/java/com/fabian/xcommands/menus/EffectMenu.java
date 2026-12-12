@@ -40,7 +40,7 @@ public class EffectMenu extends BaseMenu {
         // Effect Type (Slot 11)
         inv.setItem(11, createItem(Material.POTION,
                 lang.getMessage("gui-effect-type"),
-                lang.getMessage("gui-effect-type-lore", type).split("\\|")));
+                lang.getLore("gui-effect-type-lore", type)));
 
         // Duration (Slot 13)
         String durationKey = plugin.getConfigManager().isEffectDurationSeconds()
@@ -48,12 +48,12 @@ public class EffectMenu extends BaseMenu {
                 : "gui-effect-duration-ticks";
         inv.setItem(13, createItem(Material.CLOCK,
                 lang.getMessage(durationKey),
-                lang.getMessage("gui-effect-duration-lore", duration).split("\\|")));
+                lang.getLore("gui-effect-duration-lore", duration)));
 
         // Amplifier (Slot 15)
         inv.setItem(15, createItem(Material.REDSTONE,
                 lang.getMessage("gui-effect-amplifier"),
-                lang.getMessage("gui-effect-amplifier-lore", amplifier).split("\\|")));
+                lang.getLore("gui-effect-amplifier-lore", amplifier)));
 
         // Confirm (Slot 26)
         inv.setItem(26, createItem(Material.LIME_DYE, lang.getMessage("gui-numeric-confirm")));

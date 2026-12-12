@@ -55,24 +55,31 @@ public class ActionEditMenu extends BaseMenu {
         boolean takesValue = !(type.equalsIgnoreCase("IF_OP") || type.equalsIgnoreCase("CLOSE") || type.equalsIgnoreCase("CLOSE_INVENTORY") || type.equals("[") || type.equals("]"));
 
         // Preserve '!' prefix for display purposes
-        String displayType = action.startsWith("!") ? "!" + type : type;
+        boolean isCondition = type.toUpperCase(java.util.Locale.ROOT).startsWith("IF_");
+        boolean isNegated = action.trim().startsWith("!");
+        String displayType = isNegated ? "!" + type : type;
+        String[] typeLore = lang.getLore(
+                isCondition ? "gui-action-edit-type-condition-lore" : "gui-action-edit-type-lore",
+                displayType);
+
+        com.fabian.xapi.utils.ItemBuilder typeBuilder = com.fabian.xapi.utils.ItemBuilder.of(Material.COMPARATOR)
+                .name(lang.getMessage("gui-action-edit-type"))
+                .lore(typeLore);
+        if (isCondition && isNegated) {
+            typeBuilder.glow(true);
+        }
 
         if (takesValue) {
             // Edit Type
-            inv.setItem(11, createItem(Material.COMPARATOR,
-                    lang.getMessage("gui-action-edit-type"),
-                    lang.getMessage("gui-action-edit-type-lore", displayType).split("\\|")));
+            inv.setItem(11, typeBuilder.build());
 
             // Edit Value
             inv.setItem(15, createItem(Material.PAPER,
                     lang.getMessage("gui-action-edit-value"),
-                    lang.getMessage("gui-action-edit-value-lore", (value.isEmpty() ? lang.getMessage("gui-none") : value))
-                            .split("\\|")));
+                    lang.getLore("gui-action-edit-value-lore", (value.isEmpty() ? lang.getMessage("gui-none") : value))));
         } else {
             // Edit Type (Centered)
-            inv.setItem(13, createItem(Material.COMPARATOR,
-                    lang.getMessage("gui-action-edit-type"),
-                    lang.getMessage("gui-action-edit-type-lore", displayType).split("\\|")));
+            inv.setItem(13, typeBuilder.build());
         }
 
         // Back Button

@@ -53,7 +53,7 @@ public class ActionReorderMenu extends BaseMenu {
             Material mat = getActionMaterial(action);
 
             ItemStack item = createItem(mat, "&e" + action,
-                    lang.getMessage("gui-reorder-lore").split("\\|"));
+                    lang.getLore("gui-reorder-lore"));
 
             ItemMeta meta = item.getItemMeta();
             meta.getPersistentDataContainer().set(
@@ -73,27 +73,27 @@ public class ActionReorderMenu extends BaseMenu {
         if (page > 0) {
             inv.setItem(47, createItem(Material.ARROW,
                     lang.getMessage("gui-main-prev"),
-                    lang.getMessage("gui-main-page", page).split("\\|")));
+                    lang.getLore("gui-main-page", page)));
         }
 
         // Trash Can (Slot 49)
         inv.setItem(49, createItem(Material.BARRIER, lang.getMessage("gui-reorder-trash"),
-                lang.getMessage("gui-reorder-trash-lore").split("\\|")));
+                lang.getLore("gui-reorder-trash-lore")));
 
         // Next Page (Slot 51)
         if (page + 1 < totalPages) {
             inv.setItem(51, createItem(Material.ARROW,
                     lang.getMessage("gui-main-next"),
-                    lang.getMessage("gui-main-page", page + 2).split("\\|")));
+                    lang.getLore("gui-main-page", page + 2)));
         }
 
         // Go to Edit Actions (Slot 53)
         inv.setItem(53, createItem(Material.HOPPER,
                 lang.getMessage("gui-reorder-edit"),
-                lang.getMessage("gui-reorder-edit-lore").split("\\|")));
+                lang.getLore("gui-reorder-edit-lore")));
 
         // Back/Save Button (Slot 45)
-        inv.setItem(45, createItem(Material.ARROW, lang.getMessage("gui-back"), lang.getMessage("gui-back-lore")));
+        inv.setItem(45, createItem(Material.ARROW, lang.getMessage("gui-back"), lang.getLore("gui-back-lore")));
 
         smartOpenInventory(player, inv);
     }
