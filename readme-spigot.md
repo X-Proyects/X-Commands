@@ -19,7 +19,7 @@ X-Commands is a powerful yet lightweight solution for server owners. Create, edi
 [*][B][COLOR=#2ecc71]delete <name>[/COLOR][/B] - Delete a command via CLI.
 [*][B][COLOR=#2ecc71]list[/COLOR][/B] - List all custom commands.
 [*][B][COLOR=#2ecc71]info <name>[/COLOR][/B] - Show detailed command information.
-[*][B][COLOR=#2ecc71]edit <cmd> <attr> [val][/COLOR][/B] - Modify attributes via CLI ([ICODE]name, permission, description, cooldown, interval, world, material, displayname, register, alias, action[/ICODE]).
+[*][B][COLOR=#2ecc71]edit <cmd> <attr> [val][/COLOR][/B] - Modify attributes via CLI ([ICODE]name, permission, description, cooldown, interval, world, material, displayname, register, tabcomplete, alias, action[/ICODE]).
 [*][B][COLOR=#2ecc71]reload[/COLOR][/B] - Reloads the configuration, commands, and languages.
 [*][B][COLOR=#2ecc71]locate [lang][/COLOR][/B] - Shows current language or switches active language.
 [*][B][COLOR=#2ecc71]forcemessages <new|keep> <all|lang>[/COLOR][/B] - Reset or update language files with missing keys.

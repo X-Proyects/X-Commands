@@ -8,6 +8,7 @@
 [SIZE=4][B][COLOR=#2ecc71]✨ New Features[/COLOR][/B][/SIZE]
 [LIST]
 [*]✨ [B]Cross-Version Support (1.16.5 – 26.3+)[/B] — Full compatibility across Spigot, Paper, and Folia on Java 8 through Java 25+.
+[*]✨ [B]Tab-Complete Proxy Aliases[/B] — Commands forwarding to another command (e.g. [ICODE]/co[/ICODE] via [ICODE][CONSOLE] spt {args}[/ICODE]) now mirror the target command's tab-completions. Auto-detected from the forwarding action, overridable with the [ICODE]tabcomplete:[/ICODE] key ([ICODE]none[/ICODE] to opt out), and editable via [ICODE]/xc edit &lt;cmd&gt; tabcomplete[/ICODE].
 [*]✨ [B]X-API v1.7 & Instant Hot-Loading[/B] — Migrated core utilities to X-API v1.7 with automatic download/extraction and instant in-memory loading without requiring a restart.
 [*]✨ [B]Visual Material, Effect & World Pickers[/B] — Added paginated menus with search and manual chat input fallback for materials, potion effects, and worlds.
 [*]✨ [B]Live-Preview Sound & Particle Pickers[/B] — Added paginated selectors with [ICODE]Left Click[/ICODE] to preview live in-game and [ICODE]Right Click[/ICODE] to select.
@@ -37,6 +38,7 @@
 
 ### ✨ New Features
 - **Cross-Version Support (1.16.5 – 26.3+)**: Full compatibility across Spigot, Paper, and Folia on Java 8 through Java 25+.
+- **Tab-Complete Proxy Aliases**: Commands forwarding to another command (e.g. `/co` via `[CONSOLE] spt {args}`) now mirror the target command's tab-completions. Auto-detected from the forwarding action, overridable with the `tabcomplete:` key (`none` to opt out), and editable via `/xc edit <cmd> tabcomplete`.
 - **X-API v1.7 & Instant Hot-Loading**: Migrated core utilities to X-API v1.7 with automatic download/extraction and instant in-memory loading without requiring a restart.
 - **Visual Material, Effect & World Pickers**: Added paginated menus with search and manual chat input fallback for materials, potion effects, and worlds.
 - **Live-Preview Sound & Particle Pickers**: Added paginated selectors with **Left Click** to preview live in-game and **Right Click** to select.

@@ -3,6 +3,7 @@ package com.fabian.xcommands.commands;
 import com.fabian.xcommands.XCommands;
 import com.fabian.xcommands.managers.LanguageManager;
 import com.fabian.xcommands.utils.CompatibilityUtils;
+import com.fabian.xcommands.utils.TabCompleteProxy;
 import org.bukkit.command.CommandSender;
 
 public class InfoCommand {
@@ -41,6 +42,8 @@ public class InfoCommand {
         CompatibilityUtils.sendMessage(sender, lang.getMessage("info-perm", (cmd.getPermission().isEmpty() ? none : cmd.getPermission())));
         CompatibilityUtils.sendMessage(sender, lang.getMessage("info-cooldown", cmd.getCooldown()));
         CompatibilityUtils.sendMessage(sender, lang.getMessage("info-actions", cmd.getActions().size()));
+        TabCompleteProxy.Target tabTarget = cmd.resolveTabCompleteTarget();
+        CompatibilityUtils.sendMessage(sender, lang.getMessage("info-tabcomplete", tabTarget != null ? "/" + tabTarget.getLabel() : none));
         CompatibilityUtils.sendMessage(sender, lang.getMessage("info-desc", (cmd.getDescription().isEmpty() ? none : cmd.getDescription())));
         CompatibilityUtils.sendMessage(sender, lang.getMessage("info-footer"));
 

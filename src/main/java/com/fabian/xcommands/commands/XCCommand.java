@@ -236,7 +236,7 @@ public class XCCommand implements CommandExecutor, TabCompleter {
         } else if (args.length == 3) {
             String sub = args[0].toLowerCase();
             if (sub.equals("edit")) {
-                List<String> attributes = Arrays.asList("name", "permission", "description", "cooldown", "interval", "world", "material", "displayname", "register", "alias", "action");
+                List<String> attributes = Arrays.asList("name", "permission", "description", "cooldown", "interval", "world", "material", "displayname", "register", "tabcomplete", "alias", "action");
                 String input = args[2].toLowerCase();
                 for (String attr : attributes) {
                     if (attr.startsWith(input)) {
