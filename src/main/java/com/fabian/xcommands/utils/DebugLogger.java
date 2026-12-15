@@ -24,7 +24,7 @@ public final class DebugLogger {
         if (owningPlugin != null && isXApiEnabled()) {
             try {
                 com.fabian.xapi.utils.DebugLogger.unregister(owningPlugin);
-            } catch (NoClassDefFoundError | LinkageError ignored) {
+            } catch (LinkageError ignored) {
                 // X-API may already be disabled/unloaded during server shutdown
             }
         }
@@ -45,7 +45,7 @@ public final class DebugLogger {
             try {
                 current = com.fabian.xapi.utils.DebugLogger.forPlugin(null, "X-Commands");
                 context = current;
-            } catch (NoClassDefFoundError | LinkageError ignored) {
+            } catch (LinkageError ignored) {
                 return null;
             }
         }
