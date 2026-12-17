@@ -48,6 +48,25 @@ cooldown: 0
 # Use 0 to disable automatic execution.
 interval: 0
 
+# [tabcomplete]
+# Mirror another command's tab-completions on this command.
+# Example: an alias for StellarProtect/CoreProtect-style commands.
+#   name: co
+#   actions: ["[CONSOLE] spt {args}"]
+# Typing "/co <TAB>" then shows /spt's subcommands and arguments,
+# exactly as if the player had typed "/spt <TAB>".
+# Leave empty ("") to auto-detect a single [CONSOLE]/[PLAYER] <cmd> {args}
+# action, or set it explicitly (with or without a leading "/"):
+# tabcomplete: spt
+# Set "tabcomplete: none" to forward execution WITHOUT mirroring completions.
+# Notes:
+#   - Requires register: true (unregistered commands never reach the client).
+#   - The target command must provide its own tab-completions (Bukkit
+#     TabCompleter); Paper Brigadier-only commands cannot be mirrored.
+#   - Completions are requested AS the typing player, so the target
+#     command's own permission checks still apply to the suggestions.
+tabcomplete: ""
+
 # [actions]
 # A list of actions that will be performed when the command is run.
 # Actions are executed sequentially (top to bottom).

@@ -141,6 +141,15 @@ public class EditCommand {
                 save(cmd, sender, "Registration status updated.");
                 break;
 
+            case "tabcomplete":
+            case "tab-complete":
+                if (args.length < 4) return sendUsage(sender, "tabcomplete <command/none>");
+                // "none" is stored as-is: it explicitly disables mirroring (vs. empty = auto-detect)
+                String tabTarget = isNoneValue(args[3]) ? "none" : args[3];
+                cmd.setTabCompleteTarget(tabTarget);
+                save(cmd, sender, "Tab-complete target updated.");
+                break;
+
             case "alias":
                 if (args.length < 5) return sendUsage(sender, "alias <add/remove> <aliasName>");
                 String action = args[3].toLowerCase();

@@ -7,9 +7,11 @@ import com.fabian.xapi.utils.CommandUtil;
 import com.fabian.xapi.utils.FileUtil;
 import com.fabian.xapi.utils.InventoryUtil;
 import com.fabian.xcommands.utils.DebugLogger;
+import com.fabian.xcommands.utils.TabCompleteProxy;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandMap;
+import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.help.HelpTopic;
@@ -46,6 +48,9 @@ public class CommandManager {
     private Field knownCommandsField;
     private final Map<String, Object> commandTimers = new ConcurrentHashMap<>(); // Object to store BukkitTask or ScheduledTask
     private final Map<String, DeactivatableHelpTopic> registeredHelpTopics = new ConcurrentHashMap<>();
+    // Labels currently being resolved on this thread, to break tab-complete proxy cycles (A -> B -> A)
+    private static final ThreadLocal<java.util.Set<String>> TAB_PROXY_IN_PROGRESS =
+            ThreadLocal.withInitial(() -> new java.util.HashSet<>());
 
     private static class DeactivatableHelpTopic extends HelpTopic {
         private volatile boolean active = true;
@@ -194,6 +199,10 @@ public class CommandManager {
             String displayName = config.getString("item.display-name", "&b" + name);
             int cooldown = config.getInt("cooldown", 0);
             int interval = config.getInt("interval", 0);
+            // Optional explicit tab-completion proxy target ("tabcomplete" is canonical;
+            // "tab-complete" accepted as the hyphenated spelling used elsewhere in config.yml)
+            String tabComplete = config.getString("tabcomplete");
+            if (tabComplete == null) tabComplete = config.getString("tab-complete");
 
             long creationTime = 0;
             try {
@@ -208,6 +217,8 @@ public class CommandManager {
             CustomCommandExecutor executor = new CustomCommandExecutor(
                     plugin, name, aliases, permission, world, actions, material, displayName, description, register,
                     creationTime, cooldown, interval);
+
+            executor.setTabCompleteTarget(tabComplete);
 
             // Track the original name (filename without extension)
             String fileName = file.getName().replace(".yml", "");
@@ -262,6 +273,16 @@ public class CommandManager {
             @Override
             public java.util.List<String> tabComplete(org.bukkit.command.CommandSender sender, String alias,
                     String[] args) throws IllegalArgumentException {
+                CustomCommandExecutor currentExecutor = customCommands.get(name.toLowerCase());
+                if (currentExecutor != null) {
+                    // Forwarding alias (e.g. /co -> /spt {args}): mirror the target
+                    // command's own completions (subcommands, players, ...) so mods
+                    // get the same suggestions as when typing the real command.
+                    TabCompleteProxy.Target target = currentExecutor.resolveTabCompleteTarget();
+                    if (target != null) {
+                        return proxyTabComplete(sender, target, args);
+                    }
+                }
                 if (sender instanceof org.bukkit.entity.Player) {
                     return null; // returning null in Bukkit defaults to online players
                 }
@@ -294,6 +315,100 @@ public class CommandManager {
         } catch (Exception ignored) {
             // Some server implementations may not support this
         }
+    }
+
+    /**
+     * Asks the target command for completions on behalf of this command.
+     * The original sender is passed through so the target applies its own
+     * permission filtering, exactly as if the player had typed the real
+     * command. Returns an empty list (no suggestions) when the target is
+     * missing or fails, instead of Bukkit's default player-name list.
+     */
+    private java.util.List<String> proxyTabComplete(CommandSender sender, TabCompleteProxy.Target target, String[] args) {
+        java.util.Set<String> inProgress = TAB_PROXY_IN_PROGRESS.get();
+        if (!inProgress.add(target.getLabel())) {
+            return java.util.Collections.emptyList(); // proxy cycle (A -> B -> A)
+        }
+        try {
+            Command targetCommand = resolveTargetCommand(target.getLabel());
+            if (targetCommand == null) {
+                DebugLogger.debug("Tab-complete proxy target not found: " + target.getLabel());
+                return java.util.Collections.emptyList();
+            }
+
+            String[] delegatedArgs = args != null ? args : new String[] { "" };
+            String[] prefixArgs = target.getPrefixArgs();
+            if (prefixArgs.length > 0) {
+                String[] withPrefix = new String[prefixArgs.length + delegatedArgs.length];
+                System.arraycopy(prefixArgs, 0, withPrefix, 0, prefixArgs.length);
+                System.arraycopy(delegatedArgs, 0, withPrefix, prefixArgs.length, delegatedArgs.length);
+                delegatedArgs = withPrefix;
+            }
+
+            // May legitimately return null (target's own default, e.g. player names); pass through.
+            return targetCommand.tabComplete(sender, target.getLabel(), delegatedArgs);
+        } catch (Throwable e) {
+            DebugLogger.debug("Tab-complete proxy to /" + target.getLabel() + " failed: " + e.getMessage());
+            return java.util.Collections.emptyList();
+        } finally {
+            inProgress.remove(target.getLabel());
+        }
+    }
+
+    /**
+     * Resolves a (possibly namespaced or alias) label to the Bukkit command
+     * currently registered for it, or {@code null} if there is none.
+     */
+    private Command resolveTargetCommand(String label) {
+        if (commandMap == null || label == null || label.isEmpty()) {
+            return null;
+        }
+        try {
+            Command command = commandMap.getCommand(label);
+            if (command != null) {
+                return command;
+            }
+            String bare = TabCompleteProxy.bareLabel(label);
+            if (!bare.equals(label)) {
+                command = commandMap.getCommand(bare);
+                if (command != null) {
+                    return command;
+                }
+            }
+            // Fall back to scanning knownCommands for namespaced-only entries
+            // (label collisions register a command as "plugin:label" only).
+            Map<String, Command> knownCommands = null;
+            try {
+                knownCommands = commandMap.getKnownCommands();
+            } catch (Throwable ignored) {
+            }
+            if (knownCommands == null && knownCommandsField != null) {
+                try {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Command> reflected = (Map<String, Command>) knownCommandsField.get(commandMap);
+                    knownCommands = reflected;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (knownCommands != null) {
+                for (Map.Entry<String, Command> entry : knownCommands.entrySet()) {
+                    Command candidate = entry.getValue();
+                    if (candidate == null) {
+                        continue;
+                    }
+                    String key = entry.getKey() != null ? entry.getKey().toLowerCase() : "";
+                    if (key.equals(label) || key.equals(bare) || key.endsWith(":" + bare)
+                            || (candidate.getName() != null && candidate.getName().equalsIgnoreCase(bare))
+                            || candidate.getAliases().stream()
+                                    .anyMatch(a -> a != null && a.equalsIgnoreCase(bare))) {
+                        return candidate;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Some server implementations restrict CommandMap access; treat as unresolved.
+        }
+        return null;
     }
 
     /**
@@ -502,6 +617,7 @@ public class CommandManager {
                 source.getCooldown(),
                 source.getInterval()
         );
+        cloned.setTabCompleteTarget(source.getTabCompleteTarget());
         cloned.setOriginalName(candidate.toLowerCase());
 
         customCommands.put(candidate.toLowerCase(), cloned);
@@ -632,6 +748,9 @@ public class CommandManager {
             } catch (NumberFormatException e) {
                 // Ignore invalid numbers
             }
+        } else if (path.equals("tabcomplete")) {
+            executor.setTabCompleteTarget(value != null ? value.toString() : "");
+            markDirty(commandName);
         } else if (path.equals("aliases")) {
             // value is expected to be a comma-separated string from chat or list
             if (value instanceof String) {
@@ -750,6 +869,10 @@ public class CommandManager {
                 conf.set("register", executor.isRegistered());
                 conf.set("permission", executor.getPermission());
                 conf.set("aliases", executor.getAliases());
+                // Canonical key only: drop the accepted spelling variant and omit when unset
+                String tabCompleteTarget = executor.getTabCompleteTarget();
+                conf.set("tab-complete", null);
+                conf.set("tabcomplete", tabCompleteTarget != null && !tabCompleteTarget.isEmpty() ? tabCompleteTarget : null);
                 conf.set("world", executor.getWorld());
                 conf.set("description", executor.getDescription());
                 conf.set("cooldown", executor.getCooldown());

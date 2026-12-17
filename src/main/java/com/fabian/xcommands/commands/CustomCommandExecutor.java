@@ -3,6 +3,7 @@ package com.fabian.xcommands.commands;
 import com.fabian.xcommands.XCommands;
 import com.fabian.xcommands.utils.CompatibilityUtils;
 import com.fabian.xcommands.utils.DebugLogger;
+import com.fabian.xcommands.utils.TabCompleteProxy;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -29,6 +30,8 @@ public class CustomCommandExecutor implements CommandExecutor {
     private int cooldown;
     private int interval;
     private List<String> aliases;
+    // Explicit tab-completion proxy target (e.g. "spt"); empty means auto-detect from actions
+    private String tabCompleteTarget = "";
 
     public CustomCommandExecutor(XCommands plugin, String commandName, List<String> aliases, String permission,
             String world, List<String> actions, String material, String displayName,
@@ -203,6 +206,50 @@ public class CustomCommandExecutor implements CommandExecutor {
 
     public void setAliases(List<String> aliases) {
         this.aliases = aliases;
+    }
+
+    public String getTabCompleteTarget() {
+        return tabCompleteTarget != null ? tabCompleteTarget : "";
+    }
+
+    public void setTabCompleteTarget(String tabCompleteTarget) {
+        this.tabCompleteTarget = TabCompleteProxy.normalizeLabel(tabCompleteTarget);
+    }
+
+    /**
+     * Resolves which other command's tab completions this command should
+     * mirror: the explicit {@code tabcomplete:} target if one is configured,
+     * otherwise a single forwarding action such as
+     * {@code [CONSOLE] spt {args}} (see {@link TabCompleteProxy#detect}).
+     * The explicit value {@code none} disables mirroring altogether.
+     * Targets that point back at this command (by name or alias) are
+     * rejected so a self-forward cannot loop.
+     *
+     * @return the proxy target, or {@code null} for default completions
+     */
+    public TabCompleteProxy.Target resolveTabCompleteTarget() {
+        TabCompleteProxy.Target target;
+        if (tabCompleteTarget != null && !tabCompleteTarget.isEmpty()) {
+            if (tabCompleteTarget.equals("none")) {
+                return null;
+            }
+            target = new TabCompleteProxy.Target(tabCompleteTarget, new String[0]);
+        } else {
+            target = TabCompleteProxy.detect(actions);
+        }
+        if (target == null) {
+            return null;
+        }
+        String bare = TabCompleteProxy.bareLabel(target.getLabel());
+        if (bare.equalsIgnoreCase(commandName)) {
+            return null;
+        }
+        for (String alias : aliases) {
+            if (alias != null && bare.equalsIgnoreCase(alias)) {
+                return null;
+            }
+        }
+        return target;
     }
 
     public void clearCooldown(java.util.UUID uuid) {
